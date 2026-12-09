@@ -1,0 +1,35 @@
+services:
+  daypulse_users_service:
+    build:
+      context: ./users-service
+      dockerfile: Dockerfile
+    container_name: daypulse_users_app
+    ports:
+      - "8011:8000"
+    restart: on-failure
+    env_file:
+      - ./users-service/.env
+    environment:
+      - DB_HOST=daypulse_users_db
+      - DB_PORT=5432
+    depends_on:
+      daypulse_users_db:
+        condition: service_healthy
+
+  daypulse_users_db:
+    image: postgres:15-alpine
+    container_name: daypulse_users_db
+    ports:
+      - "127.0.0.1:5461:5432"
+    env_file:
+      - ./users-service/.env
+    volumes:
+      - daypulse_users_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+volumes:
+  daypulse_users_pgdata:
