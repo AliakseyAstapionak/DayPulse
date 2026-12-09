@@ -26,7 +26,7 @@ dbsettings = DBSettings()
 class AuthSettings(BaseSettings):
     JWT_SECRET: str = Field(min_length=32)
     JWT_ALGORITHM: str = 'HS256'
-    JWT_EXPIRE_MINUTES: int = 30
+    JWT_EXPIRE_MINUTES: int = 60
 
     model_config = SettingsConfigDict(env_file=ENV_FILE, extra='ignore')
 

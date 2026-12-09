@@ -4,7 +4,6 @@ from app.database import async_session
 from fastapi import Depends, HTTPException, Request, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.dependencies import get_db
 from app.models.users import UsersModel
 from app.repositories.users import UsersRepo
 from app.tokens import decode_access_token

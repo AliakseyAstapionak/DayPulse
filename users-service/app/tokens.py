@@ -23,5 +23,5 @@ def decode_access_token(token: str) -> int | None:
             options={"require": ["uid", "exp"]},
         )
         return int(payload["uid"])
-    except (jwt.PyJWTErroФr, ValueError):
+    except (jwt.PyJWTError, ValueError):
         return None

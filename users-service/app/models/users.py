@@ -18,6 +18,7 @@ class UsersModel(Base):
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), onupdate=func.now()
     )
+    onboarding: Mapped["UserOnboarding | None"] = relationship(back_populates="user", uselist=False)
 
 
 
