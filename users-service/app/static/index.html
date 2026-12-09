@@ -1,0 +1,432 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DayPulse — вход и регистрация</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600&family=Unbounded:wght@500;600&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#1c2b4a;--mut:#667799;--blue:#4f9dff;--blue2:#d6e8ff;--blue3:#f0f7ff;--pink:#ff7ab5;--pink2:#ffd9ea;--pink3:#fff2f8;--line:#d9e6f7;--err:#d6285f;--grad:linear-gradient(135deg,#4f9dff 0%,#ff7ab5 100%)}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;min-height:100vh;display:grid;place-items:center;padding:24px;background:#fff;color:var(--ink);font:16px/1.5 Onest,system-ui,sans-serif;overflow-x:hidden}
+.blob{position:fixed;border-radius:50%;filter:blur(90px);opacity:.6;z-index:-1;animation:drift 16s ease-in-out infinite alternate}
+.b1{width:520px;height:520px;background:var(--blue2);top:-160px;left:-120px}
+.b2{width:460px;height:460px;background:var(--pink2);bottom:-140px;right:-100px;animation-delay:-8s}
+@keyframes drift{to{transform:translate(50px,36px) scale(1.12)}}
+h1,h2,.logo{font-family:Unbounded,Onest,sans-serif;font-weight:500;letter-spacing:-.01em}
+h2{font-size:1.45rem;line-height:1.25;margin:0 0 6px}
+.sub{color:var(--mut);margin:0 0 22px}
+.view{width:100%;max-width:980px}
+.logo{display:flex;align-items:center;gap:10px;font-size:1.1rem}
+.logo svg{width:34px;height:34px}
+
+/* auth layout */
+.auth{display:grid;grid-template-columns:1.05fr 1fr;border-radius:32px;overflow:hidden;background:#fff;box-shadow:0 30px 80px -30px rgba(79,157,255,.45),0 0 0 1px var(--line)}
+.brand{position:relative;padding:44px 40px;color:#fff;background:var(--grad);display:flex;flex-direction:column;gap:20px;overflow:hidden}
+.brand h1{font-size:clamp(1.7rem,3.4vw,2.4rem);line-height:1.15;margin:20px 0 0}
+.brand p{margin:0;max-width:30ch;opacity:.92}
+.wave{margin-top:auto;width:110%;margin-left:-5%;height:80px}
+.wave path{fill:none;stroke:#fff;stroke-width:3;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:460;stroke-dashoffset:460;animation:beat 3.2s ease-in-out infinite}
+@keyframes beat{0%{stroke-dashoffset:460}60%,100%{stroke-dashoffset:0}}
+.card{padding:40px;background:#fff}
+.wide{max-width:600px;margin:auto;border-radius:32px;box-shadow:0 30px 80px -30px rgba(79,157,255,.45),0 0 0 1px var(--line)}
+
+/* forms */
+.tabs{display:flex;gap:4px;padding:4px;background:var(--blue3);border-radius:16px;margin-bottom:28px}
+.tabs button{flex:1;border:0;background:none;padding:10px;border-radius:12px;font:600 .95rem Onest,sans-serif;color:var(--mut);cursor:pointer;transition:.2s}
+.tabs button.on{background:#fff;color:var(--ink);box-shadow:0 2px 10px rgba(79,157,255,.25)}
+label{display:block;font-weight:500;font-size:.92rem;margin-bottom:16px}
+input,select{display:block;width:100%;margin-top:6px;padding:13px 15px;font:inherit;color:var(--ink);background:#fff;border:1.5px solid var(--line);border-radius:14px;transition:.15s}
+input:focus,select:focus,.chip:focus-visible,button:focus-visible{outline:none;border-color:var(--blue);box-shadow:0 0 0 4px rgba(79,157,255,.2)}
+.pw{position:relative;display:block}.pw input{padding-right:92px}
+.eye{position:absolute;right:8px;top:12px;border:0;background:none;color:var(--blue);font:500 .85rem Onest,sans-serif;padding:6px 8px;cursor:pointer;border-radius:8px}
+small.hint{display:block;margin-top:6px;color:var(--mut);font-weight:400}
+.rules{list-style:none;margin:-4px 0 18px;padding:0;display:grid;gap:4px;font-size:.88rem;color:var(--mut)}
+.rules li::before{content:"○";display:inline-block;width:20px;color:var(--line);font-weight:600}
+.rules li.ok{color:var(--ink)}.rules li.ok::before{content:"✓";color:var(--blue)}
+.alert{margin:0 0 16px;padding:12px 14px;border-radius:12px;background:var(--pink3);border:1.5px solid var(--pink2);color:var(--err);font-size:.92rem}
+.btn{width:100%;padding:14px 20px;border:0;border-radius:14px;background:var(--grad);color:#fff;font:600 1rem Onest,sans-serif;cursor:pointer;box-shadow:0 10px 24px -8px rgba(255,122,181,.6);transition:transform .15s,box-shadow .15s}
+.btn:hover{transform:translateY(-1px)}.btn:disabled{opacity:.6;cursor:wait;transform:none}
+.btn.load{background-size:200%;animation:ld 1s linear infinite alternate}@keyframes ld{to{filter:saturate(1.4) brightness(1.08)}}
+.btn.ghost{background:var(--blue3);color:var(--ink);box-shadow:none}
+
+/* onboarding */
+.prog{height:8px;border-radius:8px;background:var(--blue3);margin:22px 0 8px;overflow:hidden}
+.prog i{display:block;height:100%;width:33%;background:var(--grad);border-radius:8px;transition:width .45s cubic-bezier(.3,.9,.3,1)}
+.stepno{color:var(--mut);font-size:.9rem;margin:0 0 26px}
+.zod{margin-top:16px;padding:16px 18px;border-radius:18px;background:var(--pink3);border:1.5px solid var(--pink2);display:flex;gap:14px;align-items:center;animation:pop .35s cubic-bezier(.3,1.5,.5,1)}
+.zod b{font-family:Unbounded,sans-serif;font-weight:500;font-size:1.15rem}
+@keyframes pop{from{transform:scale(.94);opacity:0}}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
+.chip{border:1.5px solid var(--line);background:#fff;color:var(--ink);padding:8px 15px;border-radius:99px;font:500 .93rem Onest,sans-serif;cursor:pointer;transition:.15s}
+.chip:hover{border-color:var(--blue)}
+.chip.on{background:var(--grad);border-color:transparent;color:#fff}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.count{float:right;color:var(--mut);font-weight:400}
+.nav{display:flex;gap:12px;margin-top:26px}.nav .btn{flex:1}.nav .ghost{flex:0 0 38%}
+
+/* settings */
+.sec{margin-top:30px;padding-top:26px;border-top:1.5px solid var(--line)}.sec:first-of-type{margin-top:8px;border:0;padding-top:0}
+.okmsg{margin:0 0 16px;padding:12px 14px;border-radius:12px;background:var(--blue3);border:1.5px solid var(--blue2);color:var(--ink);font-size:.92rem}
+.back{border:0;background:none;color:var(--blue);font:600 .95rem Onest,sans-serif;cursor:pointer;padding:0;margin:20px 0 4px}
+.btn.sm{width:auto;padding:12px 24px}
+.chip .x{border:0;background:none;color:inherit;font:600 1.05rem/1 Onest,sans-serif;margin-left:8px;padding:0 2px;cursor:pointer;opacity:.85}.chip .x:hover{opacity:1}
+
+/* home */
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin:22px 0}
+.tile{padding:16px;border-radius:18px;background:var(--blue3)}.tile:nth-child(even){background:var(--pink3)}
+.tile span{display:block;font-size:.82rem;color:var(--mut)}.tile b{font-family:Unbounded,sans-serif;font-weight:500;font-size:1.05rem}
+.badge{width:64px;height:64px;border-radius:50%;background:var(--grad);display:grid;place-items:center;margin-bottom:18px;animation:pop .5s cubic-bezier(.3,1.5,.5,1)}
+.badge svg{width:30px;height:30px}
+
+@media(max-width:820px){.auth{grid-template-columns:1fr}.brand{padding:30px 28px}.wave{height:50px}.card{padding:28px 24px}.row{grid-template-columns:1fr}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.wave path{stroke-dashoffset:0}}
+</style>
+</head>
+<body>
+<div class="blob b1"></div><div class="blob b2"></div>
+<main>
+
+<!-- Вход и регистрация -->
+<section id="auth" class="view" hidden>
+  <div class="auth">
+    <aside class="brand">
+      <div class="logo"><svg viewBox="0 0 34 34"><rect width="34" height="34" rx="11" fill="#fff"/><path d="M5 18h6l3-8 5 15 3-7h7" fill="none" stroke="#ff7ab5" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>daypulse</div>
+      <h1>Каждый день в твоём ритме</h1>
+      <p>Создай аккаунт и расскажи о себе — подстроим всё под тебя.</p>
+      <svg class="wave" viewBox="0 0 300 80" preserveAspectRatio="none"><path d="M0 44h82l16-30 22 62 20-48 14 16h146"/></svg>
+    </aside>
+    <div class="card">
+      <div class="tabs"><button class="on" data-tab="login">Вход</button><button data-tab="reg">Регистрация</button></div>
+
+      <form id="login" novalidate>
+        <h2>С возвращением</h2><p class="sub">Войди, чтобы продолжить</p>
+        <label>Имя пользователя<input name="username" autocomplete="username" maxlength="32"></label>
+        <label>Пароль<span class="pw"><input name="password" type="password" autocomplete="current-password" maxlength="128"><button type="button" class="eye">Показать</button></span></label>
+        <div class="alert" hidden></div>
+        <button class="btn">Войти</button>
+      </form>
+
+      <form id="reg" novalidate hidden>
+        <h2>Создай аккаунт</h2><p class="sub">Это займёт меньше минуты</p>
+        <label>Имя пользователя<input name="username" autocomplete="username" maxlength="32"><small class="hint">3–32 символа: латиница, цифры и _ (регистр важен)</small></label>
+        <label>Пароль<span class="pw"><input name="password" type="password" autocomplete="new-password" maxlength="72"><button type="button" class="eye">Показать</button></span></label>
+        <ul class="rules"><li data-r="len">8–72 символа</li><li data-r="mix">Не только буквы и не только цифры</li><li data-r="sp">Без пробелов в начале и в конце</li></ul>
+        <div class="alert" hidden></div>
+        <button class="btn">Создать аккаунт</button>
+      </form>
+    </div>
+  </div>
+</section>
+
+<!-- Онбординг -->
+<section id="onb" class="view" hidden>
+  <div class="card wide">
+    <div class="logo"><svg viewBox="0 0 34 34"><rect width="34" height="34" rx="11" fill="url(#g)"/><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#4f9dff"/><stop offset="1" stop-color="#ff7ab5"/></linearGradient></defs><path d="M5 18h6l3-8 5 15 3-7h7" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>daypulse</div>
+    <div class="prog"><i></i></div>
+    <p class="stepno">Шаг <span id="sn">1</span> из 3</p>
+
+    <div class="step" data-s="1">
+      <h2>Когда у тебя день рождения?</h2><p class="sub">Посчитаем возраст и знак зодиака</p>
+      <label>Дата рождения<input type="date" id="bd"></label>
+      <div class="zod" id="zod" hidden></div>
+    </div>
+
+    <div class="step" data-s="2" hidden>
+      <h2>Что тебе интересно?</h2><p class="sub">Выбери от 1 до 20 тем или добавь свою</p>
+      <div class="chips" id="chips"></div>
+      <input id="custom" placeholder="Своя тема, затем Enter" maxlength="40">
+    </div>
+
+    <div class="step" data-s="3" hidden>
+      <h2>Последние настройки</h2><p class="sub">Их можно будет поменять позже</p>
+      <div class="row">
+        <label>Часовой пояс<select id="tz"></select></label>
+        <label>Язык<select id="loc"><option value="ru">Русский</option><option value="en">English</option><option value="uk">Українська</option><option value="de">Deutsch</option></select></label>
+      </div>
+      <label>Цель <small class="count" id="cnt">0/255</small><input id="goal" maxlength="255" placeholder="Например, вставать раньше и больше гулять"></label>
+    </div>
+
+    <div class="alert" hidden></div>
+    <div class="nav"><button class="btn ghost" id="back">Назад</button><button class="btn" id="next">Далее</button></div>
+  </div>
+</section>
+
+<!-- Готово -->
+<section id="home" class="view" hidden>
+  <div class="card wide">
+    <div class="badge"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div>
+    <h2 id="hello"></h2><p class="sub" id="sub">Профиль готов</p>
+    <div id="prof"></div>
+    <div class="nav"><button class="btn" id="edit">Настройки</button><button class="btn ghost" id="out">Выйти</button></div>
+  </div>
+</section>
+
+<!-- Настройки -->
+<section id="set" class="view" hidden>
+  <div class="card wide">
+    <div class="logo"><svg viewBox="0 0 34 34"><rect width="34" height="34" rx="11" fill="url(#g)"/><path d="M5 18h6l3-8 5 15 3-7h7" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>daypulse</div>
+    <button class="back" id="sback">← К профилю</button>
+    <h2>Настройки</h2>
+
+    <form class="sec" id="facc" novalidate>
+      <h2 style="font-size:1.1rem">Аккаунт</h2>
+      <label>Имя пользователя<input name="username" autocomplete="username" maxlength="32"><small class="hint">3–32 символа: латиница, цифры и _</small></label>
+      <label>Дата рождения<input type="date" name="birth_date" id="sbd"></label>
+      <div class="zod" id="szod" hidden></div>
+      <div class="alert" hidden></div><div class="okmsg" hidden></div>
+      <button class="btn sm">Сохранить</button>
+    </form>
+
+    <div class="sec" id="fint">
+      <h2 style="font-size:1.1rem">Интересы</h2>
+      <div class="chips" id="schips"></div>
+      <input id="scustom" placeholder="Новый интерес, затем Enter" maxlength="40" style="margin-bottom:14px">
+      <div class="alert" hidden></div><div class="okmsg" hidden></div>
+      <button type="button" class="btn ghost sm" id="sclear">Удалить все</button>
+    </div>
+
+    <form class="sec" id="fpass" novalidate>
+      <h2 style="font-size:1.1rem">Пароль</h2>
+      <label>Текущий пароль<input name="current" type="password" autocomplete="current-password" maxlength="128"></label>
+      <label>Новый пароль<input name="next" type="password" autocomplete="new-password" maxlength="72"><small class="hint">8–72 символа, буквы и цифры, без пробелов по краям</small></label>
+      <div class="alert" hidden></div><div class="okmsg" hidden></div>
+      <button class="btn sm">Сменить пароль</button>
+    </form>
+  </div>
+</section>
+
+</main>
+<script>
+const API = ''; // фронт отдаётся самим users-service (временно), поэтому тот же origin
+
+const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const esc = s => s.replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const S = {};
+const save = () => {}; // состояние хранит сервер, запрашиваем его через /me
+const go = v => { $$('.view').forEach(e => e.hidden = e.id !== v); scrollTo(0, 0); };
+const err = (box, m) => { box.textContent = m || ''; box.hidden = !m; };
+async function busy(btn, fn) { btn.disabled = true; btn.classList.add('load'); try { await fn(); } finally { btn.disabled = false; btn.classList.remove('load'); } }
+
+async function api(method, path, body) {
+  let r;
+  try { r = await fetch(API + path, {method, credentials: 'include', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body)}); }
+  catch { throw {status: 0, message: 'Нет связи с сервером. Проверьте, что бэкенд запущен и разрешён CORS.'}; }
+  let d = null; try { d = await r.json(); } catch {}
+  if (!r.ok) {
+    let m = d && d.detail;
+    if (Array.isArray(m)) { // наши русские сообщения показываем как есть, остальные — списком полей
+      const own = m.filter(x => x.type === 'value_error').map(x => x.msg.replace(/^Value error, /, ''));
+      m = own.length ? own.join('. ') : 'Проверьте поля: ' + m.map(x => x.loc.slice(1).join('.')).join(', ');
+    }
+    throw {status: r.status, message: m || 'Что-то пошло не так. Попробуйте ещё раз.'};
+  }
+  return d;
+}
+
+const post = (p, b) => api('POST', p, b), patch = (p, b) => api('PATCH', p, b);
+
+/* вкладки, показ пароля */
+$$('.tabs button').forEach(b => b.onclick = () => {
+  $$('.tabs button').forEach(x => x.classList.toggle('on', x === b));
+  $('#login').hidden = b.dataset.tab !== 'login'; $('#reg').hidden = b.dataset.tab !== 'reg';
+});
+$$('.eye').forEach(b => b.onclick = () => {
+  const i = b.previousElementSibling; i.type = i.type === 'password' ? 'text' : 'password';
+  b.textContent = i.type === 'password' ? 'Показать' : 'Скрыть';
+});
+
+/* правила пароля — как в RegistrationSchema */
+const rules = p => ({
+  len: p.length >= 8 && new TextEncoder().encode(p).length <= 72,
+  mix: p.length > 0 && !(/^\d+$/.test(p) || /^\p{L}+$/u.test(p)),
+  sp: p.length > 0 && p === p.trim()
+});
+$('#reg [name=password]').oninput = e => { const r = rules(e.target.value); $$('.rules li').forEach(li => li.classList.toggle('ok', r[li.dataset.r])); };
+
+/* вход */
+$('#login').onsubmit = e => {
+  e.preventDefault();
+  const f = e.target, box = $('.alert', f), u = f.username.value.trim(), p = f.password.value;
+  if (!u || !p) return err(box, 'Введите имя пользователя и пароль');
+  busy($('.btn', f), async () => {
+    try { err(box); await post('/login', {username: u, password: p});
+      await loadMe(); enter();
+    } catch (x) { err(box, x.message); }
+  });
+};
+
+/* регистрация: создаём аккаунт и сразу входим, чтобы получить cookie для онбординга */
+$('#reg').onsubmit = e => {
+  e.preventDefault();
+  const f = e.target, box = $('.alert', f), u = f.username.value.trim(), p = f.password.value;
+  if (!/^[A-Za-z0-9_]{3,32}$/.test(u)) return err(box, 'Имя: 3–32 символа, только латиница, цифры и _');
+  if (!Object.values(rules(p)).every(Boolean)) return err(box, 'Пароль не подходит под правила ниже поля');
+  busy($('.btn', f), async () => {
+    try { err(box); await post('/registration', {username: u, password: p});
+      await post('/login', {username: u, password: p});
+      await loadMe(); enter();
+    } catch (x) { err(box, x.message); }
+  });
+};
+
+/* онбординг */
+const PRESETS = ['Музыка','Спорт','Путешествия','Книги','Кино','Кулинария','Технологии','Искусство','Природа','Йога','Игры','Фотография'];
+const topics = [...PRESETS], sel = new Set(); let cur = 1;
+const SIGNS = [[120,'Водолей'],[219,'Рыбы'],[321,'Овен'],[420,'Телец'],[521,'Близнецы'],[621,'Рак'],[723,'Лев'],[823,'Дева'],[923,'Весы'],[1023,'Скорпион'],[1122,'Стрелец'],[1222,'Козерог']];
+const zodiac = v => { const [, m, d] = v.split('-').map(Number), k = m * 100 + d; let s = 'Козерог'; for (const [t, n] of SIGNS) if (k >= t) s = n; return s; };
+const ageOf = v => { const [y, m, d] = v.split('-').map(Number), t = new Date(); let a = t.getFullYear() - y; if (t.getMonth() + 1 < m || (t.getMonth() + 1 === m && t.getDate() < d)) a--; return a; };
+const years = n => n + ' ' + (n % 100 > 10 && n % 100 < 15 ? 'лет' : n % 10 === 1 ? 'год' : n % 10 > 1 && n % 10 < 5 ? 'года' : 'лет');
+const todayISO = () => new Date(Date.now() - new Date().getTimezoneOffset() * 6e4).toISOString().slice(0, 10);
+
+function drawChips() { $('#chips').innerHTML = topics.map(t => `<button type="button" class="chip${sel.has(t) ? ' on' : ''}" data-t="${esc(t)}">${esc(t)}</button>`).join(''); }
+$('#chips').onclick = e => { const t = e.target.dataset.t; if (!t) return;
+  if (sel.has(t)) sel.delete(t); else if (sel.size < 20) sel.add(t); else return err($('#onb .alert'), 'Можно выбрать не больше 20 тем');
+  err($('#onb .alert')); drawChips(); };
+$('#custom').onkeydown = e => { if (e.key !== 'Enter') return; e.preventDefault();
+  const v = e.target.value.trim(); if (!v) return;
+  if (!topics.includes(v)) topics.push(v);
+  if (sel.size < 20) sel.add(v); e.target.value = ''; drawChips(); };
+$('#bd').max = todayISO(); $('#bd').min = (+todayISO().slice(0, 4) - 120) + todayISO().slice(4);
+$('#bd').oninput = e => { const v = e.target.value, z = $('#zod');
+  if (!v || v >= todayISO()) return z.hidden = true;
+  z.hidden = false; z.innerHTML = `<div><b>${zodiac(v)}</b><br><span class="sub" style="margin:0">${years(ageOf(v))}</span></div>`; };
+$('#goal').oninput = e => $('#cnt').textContent = e.target.value.length + '/255';
+
+function fillTz(id = '#tz', pick) {
+  const mine = pick || Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
+  let list = typeof Intl.supportedValuesOf === 'function' ? Intl.supportedValuesOf('timeZone') : ['Europe/Moscow','Europe/Minsk','Europe/Kyiv','Europe/Berlin','Asia/Almaty','America/New_York'];
+  if (!list.includes(mine)) list = [mine, ...list];
+  $(id).innerHTML = list.map(z => `<option${z === mine ? ' selected' : ''}>${esc(z)}</option>`).join('');
+}
+function step(n) {
+  cur = n; $$('.step').forEach(s => s.hidden = +s.dataset.s !== n);
+  $('#sn').textContent = n; $('.prog i').style.width = n / 3 * 100 + '%';
+  $('#back').hidden = n === 1; $('#next').textContent = n < 3 ? 'Далее' : 'Завершить'; err($('#onb .alert'));
+}
+$('#back').onclick = () => step(cur - 1);
+$('#next').onclick = () => {
+  const box = $('#onb .alert'), v = $('#bd').value;
+  if (cur === 1) { if (!v) return err(box, 'Укажите дату рождения'); if (v >= todayISO()) return err(box, 'Дата рождения должна быть в прошлом'); if (v < $('#bd').min) return err(box, 'Возраст не может быть больше 120 лет'); }
+  if (cur === 2 && !sel.size) return err(box, 'Выберите хотя бы один интерес');
+  if (cur < 3) return step(cur + 1);
+  busy($('#next'), async () => {
+    try { err(box);
+      const r = await post('/registration/onboard', {birth_date: v, interests: [...sel], timezone: $('#tz').value, locale: $('#loc').value, goal: $('#goal').value.trim() || null});
+      S.done = true; S.profile = r; save(); home();
+    } catch (x) {
+      if (x.status === 409) { try { await loadMe(); } catch {} S.done = true; home(); }
+      else if (x.status === 401) { err(box, 'Сессия истекла. Войдите снова.'); setTimeout(logout, 1600); }
+      else err(box, x.message);
+    }
+  });
+};
+
+async function loadMe() {
+  let r;
+  try { r = await fetch(API + '/me', {credentials: 'include'}); }
+  catch { throw {status: 0, message: 'Нет связи с сервером.'}; }
+  if (!r.ok) throw {status: r.status, message: 'Не удалось загрузить профиль'};
+  const m = await r.json();
+  S.user = m.username; S.done = m.is_onboarding_completed; S.profile = m.profile;
+}
+
+function enter() { if (S.done) home(); else { fillTz(); drawChips(); step(1); go('onb'); } }
+
+function home() {
+  const p = S.profile;
+  $('#hello').textContent = `Привет, ${S.user || 'друг'}!`;
+  $('#sub').textContent = p ? 'Профиль готов — вот что мы о тебе знаем' : 'Онбординг уже пройден';
+  $('#prof').innerHTML = p ? `<div class="tiles">
+      <div class="tile"><span>Возраст</span><b>${years(p.age)}</b></div>
+      <div class="tile"><span>Знак зодиака</span><b>${esc(p.zodiac_sign)}</b></div>
+      <div class="tile"><span>Часовой пояс</span><b>${esc(p.timezone)}</b></div>
+      <div class="tile"><span>Язык</span><b>${esc(p.locale)}</b></div>
+      ${p.goal ? `<div class="tile" style="grid-column:1/-1"><span>Цель</span><b>${esc(p.goal)}</b></div>` : ''}
+    </div><div class="chips">${p.interests.map(i => `<span class="chip on">${esc(i)}</span>`).join('')}</div>` : '<div style="height:12px"></div>';
+  go('home');
+}
+
+/* настройки */
+const note = (box, kind, m) => { const a = $('.alert', box), o = $('.okmsg', box); a.hidden = o.hidden = true;
+  if (m) { const t = kind === 'ok' ? o : a; t.textContent = m; t.hidden = false; } };
+const failMsg = (box, x) => { if (x.status === 401) { note(box, 'err', 'Сессия истекла. Войдите снова.'); setTimeout(logout, 1600); } else note(box, 'err', x.message); };
+const interests = () => (S.profile && S.profile.interests) || [];
+function drawS() {
+  $('#schips').innerHTML = interests().length
+    ? interests().map(t => `<span class="chip on">${esc(t)}<button type="button" class="x" data-del="${esc(t)}" aria-label="Удалить ${esc(t)}">×</button></span>`).join('')
+    : '<small class="hint">Интересов пока нет</small>';
+  $('#sclear').hidden = !interests().length;
+}
+function zodS() { const v = $('#sbd').value, z = $('#szod');
+  if (!v || v >= todayISO()) return z.hidden = true;
+  z.hidden = false; z.innerHTML = `<div><b>${zodiac(v)}</b><br><span class="sub" style="margin:0">${years(ageOf(v))}</span></div>`; }
+function openSettings() {
+  if (!S.profile) return;
+  $('#sbd').max = todayISO(); $('#sbd').min = (+todayISO().slice(0, 4) - 120) + todayISO().slice(4);
+  $('#facc [name=username]').value = S.user; $('#sbd').value = S.profile.birth_date; zodS();
+  resetClear(); drawS(); $('#fpass').reset();
+  [$('#facc'), $('#fint'), $('#fpass')].forEach(b => note(b)); go('set');
+}
+$('#edit').onclick = openSettings;
+$('#sback').onclick = home;
+$('#sbd').oninput = zodS;
+
+/* аккаунт: PATCH /me, отправляем только изменённое */
+$('#facc').onsubmit = e => { e.preventDefault();
+  const f = e.target, u = f.username.value.trim(), bd = $('#sbd').value, ch = {};
+  if (!/^[A-Za-z0-9_]{3,32}$/.test(u)) return note(f, 'err', 'Имя: 3–32 символа, только латиница, цифры и _');
+  if (!bd) return note(f, 'err', 'Укажите дату рождения');
+  if (bd >= todayISO()) return note(f, 'err', 'Дата рождения должна быть в прошлом');
+  if (bd < $('#sbd').min) return note(f, 'err', 'Возраст не может быть больше 120 лет');
+  if (u !== S.user) ch.username = u;
+  if (bd !== S.profile.birth_date) ch.birth_date = bd;
+  if (!Object.keys(ch).length) return note(f, 'ok', 'Изменений нет');
+  busy($('.btn', f), async () => { try { note(f);
+    const m = await patch('/me', ch); S.user = m.username; S.profile = m.profile; zodS();
+    note(f, 'ok', 'Сохранено'); } catch (x) { failMsg(f, x); } });
+};
+
+/* интересы: добавить / удалить один / удалить все */
+const box = () => $('#fint');
+$('#scustom').onkeydown = async e => { if (e.key !== 'Enter') return; e.preventDefault();
+  const v = e.target.value.trim(); if (!v) return;
+  try { note(box()); S.profile.interests = (await post('/me/interests', {name: v})).interests; e.target.value = ''; drawS(); }
+  catch (x) { failMsg(box(), x); } };
+$('#schips').onclick = async e => { const t = e.target.dataset.del; if (!t) return;
+  try { note(box()); S.profile.interests = (await api('DELETE', '/me/interests/' + encodeURIComponent(t))).interests; drawS(); }
+  catch (x) { failMsg(box(), x); } };
+let clearTimer = null;
+function resetClear() { clearTimeout(clearTimer); $('#sclear').textContent = 'Удалить все'; $('#sclear').dataset.sure = ''; }
+$('#sclear').onclick = async () => {
+  if (!$('#sclear').dataset.sure) { // двойное нажатие вместо confirm()
+    $('#sclear').textContent = 'Точно удалить все?'; $('#sclear').dataset.sure = '1'; clearTimer = setTimeout(resetClear, 4000); return; }
+  resetClear();
+  try { note(box()); S.profile.interests = (await api('DELETE', '/me/interests')).interests; drawS(); note(box(), 'ok', 'Все интересы удалены'); }
+  catch (x) { failMsg(box(), x); }
+};
+
+/* пароль: токен не перевыпускается, сессия остаётся как была */
+$('#fpass').onsubmit = e => { e.preventDefault();
+  const f = e.target, cur = f.current.value, nw = f.next.value;
+  if (!cur) return note(f, 'err', 'Введите текущий пароль');
+  if (!Object.values(rules(nw)).every(Boolean)) return note(f, 'err', 'Новый пароль: 8–72 символа, буквы и цифры, без пробелов по краям');
+  busy($('.btn', f), async () => { try { note(f);
+    await post('/me/password', {current_password: cur, new_password: nw});
+    f.reset(); note(f, 'ok', 'Пароль изменён'); } catch (x) { failMsg(f, x); } });
+};
+
+async function logout() {
+  try { await fetch(API + '/logout', {method: 'POST', credentials: 'include'}); } catch {}
+  Object.keys(S).forEach(k => delete S[k]); sel.clear();
+  $$('form').forEach(f => f.reset()); go('auth');
+}
+$('#out').onclick = logout;
+
+// при загрузке страницы спрашиваем сервер, есть ли живая сессия (cookie)
+loadMe().then(enter).catch(() => go('auth'));
+</script>
+</body>
+</html>

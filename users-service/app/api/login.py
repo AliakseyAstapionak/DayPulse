@@ -1,7 +1,7 @@
 from fastapi import APIRouter, Depends, HTTPException, Response, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.cookies import set_cookies  # проверьте путь к вашему модулю с set_cookies
+from app.cookies import delete_cookie, set_cookies
 from app.dependencies import get_db
 from app.password import DUMMY_HASH, verify_password
 from app.repositories.users import UsersRepo
@@ -22,6 +22,7 @@ async def login(
 ):
     user = await UsersRepo.get_by_username(username=data.username, db=db)
 
+    # всегда проверяем хеш чтобы не светить тайминг
     hashed = user.hashed_pwd if user else DUMMY_HASH
     password_ok = await verify_password(data.password, hashed)
 
@@ -31,11 +32,10 @@ async def login(
             detail=INVALID_CREDENTIALS,
         )
 
-    access_token = create_access_token(user.id)
-    set_cookies("access_token", access_token, response)
+    set_cookies("access_token", create_access_token(user.id), response)
+    return {"is_onboarding_completed": user.is_onboarding_completed}
 
-    return {
-        "is_onboarding_completed": user.is_onboarding_completed,
-        "token": access_token
-    }
 
+@router.post("/logout", status_code=status.HTTP_204_NO_CONTENT)
+async def logout(response: Response) -> None:
+    await delete_cookie("access_token", response)

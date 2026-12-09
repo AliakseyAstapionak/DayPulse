@@ -8,4 +8,3 @@ class LoginSchema(BaseModel):
 
 class LoginResponseSchema(BaseModel):
     is_onboarding_completed: bool
-    token: str

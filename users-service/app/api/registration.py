@@ -59,14 +59,22 @@ async def onboard_registration(
             detail="Онбординг уже пройден",
         )
 
-    onboarding = await UsersRepo.complete_onboarding(
-        db=db,
-        user=current_user,
-        birth_date=data.birth_date,
-        interests=data.interests,
-        timezone=data.timezone,
-        locale=data.locale,
-        goal=data.goal,
-    )
+    try:
+        onboarding = await UsersRepo.complete_onboarding(
+            db=db,
+            user=current_user,
+            birth_date=data.birth_date,
+            interests=data.interests,
+            timezone=data.timezone,
+            locale=data.locale,
+            goal=data.goal,
+        )
+    except IntegrityError:
+        # два запроса одновременно: UNIQUE(user_id) не даст создать второй профиль
+        await db.rollback()
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="Онбординг уже пройден",
+        )
 
     return OnboardingResponseSchema.model_validate(onboarding)

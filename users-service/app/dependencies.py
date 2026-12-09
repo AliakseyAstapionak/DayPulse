@@ -1,19 +1,20 @@
 from typing import Annotated, AsyncGenerator
-from app.database import async_session
 
 from fastapi import Depends, HTTPException, Request, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.database import async_session
 from app.models.users import UsersModel
 from app.repositories.users import UsersRepo
 from app.tokens import decode_access_token
 
-COOKIE_NAME = "access_token" 
+COOKIE_NAME = "access_token"
 
 CREDENTIALS_EXCEPTION = HTTPException(
     status_code=status.HTTP_401_UNAUTHORIZED,
     detail="Недействительный или просроченный токен",
 )
+
 
 async def get_db() -> AsyncGenerator[AsyncSession, None]:
     async with async_session() as session:

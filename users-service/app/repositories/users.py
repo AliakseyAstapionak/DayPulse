@@ -27,6 +27,15 @@ class UsersRepo:
         return await db.get(UsersModel, user_id)
 
     @staticmethod
+    async def get_onboarding(
+        user_id: int, db: AsyncSession, for_update: bool = False
+    ) -> UserOnboarding | None:
+        query = select(UserOnboarding).where(UserOnboarding.user_id == user_id)
+        if for_update:
+            query = query.with_for_update()  # блокируем строку: два запроса не затрут друг друга
+        return await db.scalar(query)
+
+    @staticmethod
     async def complete_onboarding(
         db: AsyncSession,
         user: UsersModel,
@@ -51,3 +60,29 @@ class UsersRepo:
         await db.refresh(onboarding)
         await db.refresh(user)
         return onboarding
+
+    @staticmethod
+    async def update_account(
+        db: AsyncSession, user: UsersModel, onboarding: UserOnboarding | None, changes: dict
+    ) -> None:
+        if "username" in changes:
+            user.username = changes["username"]
+        if "birth_date" in changes and onboarding is not None:
+            onboarding.birth_date = changes["birth_date"]
+        await db.commit()  # IntegrityError при гонке за имя ловим в эндпоинте
+        await db.refresh(user)
+        if onboarding is not None:
+            await db.refresh(onboarding)
+
+    @staticmethod
+    async def change_password(db: AsyncSession, user: UsersModel, hashed_pwd: str) -> None:
+        user.hashed_pwd = hashed_pwd
+        await db.commit()
+
+    @staticmethod
+    async def set_interests(
+        db: AsyncSession, onboarding: UserOnboarding, interests: list[str]
+    ) -> list[str]:
+        onboarding.interests = interests  # присваиваем новый список, а не меняем на месте
+        await db.commit()
+        return interests

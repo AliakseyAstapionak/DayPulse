@@ -5,7 +5,7 @@ services:
       dockerfile: Dockerfile
     container_name: daypulse_users_app
     ports:
-      - "8011:8000"
+      - "127.0.0.1:8011:8000"
     restart: on-failure
     env_file:
       - ./users-service/.env
