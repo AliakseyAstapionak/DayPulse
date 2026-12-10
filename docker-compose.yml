@@ -35,6 +35,74 @@ services:
     networks:
       - daypulse_net
 
+  daypulse_calendar_service:
+    build:
+      context: ./calendar-service
+      dockerfile: Dockerfile
+    container_name: daypulse_calendar_app
+    restart: on-failure
+    env_file:
+      - ./calendar-service/.env
+    environment:
+      - DB_HOST=daypulse_calendar_db
+      - DB_PORT=5432
+    depends_on:
+      daypulse_calendar_db:
+        condition: service_healthy
+    networks:
+      - daypulse_net
+
+  daypulse_calendar_db:
+    image: postgres:15-alpine
+    container_name: daypulse_calendar_db
+    ports:
+      - "127.0.0.1:5462:5432"
+    env_file:
+      - ./calendar-service/.env
+    volumes:
+      - daypulse_calendar_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+    networks:
+      - daypulse_net
+
+  daypulse_habits_service:
+    build:
+      context: ./habits-service
+      dockerfile: Dockerfile
+    container_name: daypulse_habits_app
+    restart: on-failure
+    env_file:
+      - ./habits-service/.env
+    environment:
+      - DB_HOST=daypulse_habits_db
+      - DB_PORT=5432
+    depends_on:
+      daypulse_habits_db:
+        condition: service_healthy
+    networks:
+      - daypulse_net
+
+  daypulse_habits_db:
+    image: postgres:15-alpine
+    container_name: daypulse_habits_db
+    ports:
+      - "127.0.0.1:5463:5432"
+    env_file:
+      - ./habits-service/.env
+    volumes:
+      - daypulse_habits_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+    networks:
+      - daypulse_net
+
   nginx:
     image: nginx:alpine
     container_name: daypulse_nginx
@@ -45,12 +113,16 @@ services:
       - ./frontend:/usr/share/nginx/html:ro
     depends_on:
       - daypulse_users_service
+      - daypulse_calendar_service
+      - daypulse_habits_service
     restart: unless-stopped
     networks:
       - daypulse_net
 
 volumes:
   daypulse_users_pgdata:
+  daypulse_calendar_pgdata:
+  daypulse_habits_pgdata:
 
 networks:
   daypulse_net:

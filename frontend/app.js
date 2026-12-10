@@ -8,9 +8,9 @@ const go = v => { $$('.view').forEach(e => e.hidden = e.id !== v); scrollTo(0, 0
 const err = (box, m) => { box.textContent = m || ''; box.hidden = !m; };
 async function busy(btn, fn) { btn.disabled = true; btn.classList.add('load'); try { await fn(); } finally { btn.disabled = false; btn.classList.remove('load'); } }
 
-async function api(method, path, body) {
+async function api(method, path, body, base = API) {
   let r;
-  try { r = await fetch(API + path, {method, credentials: 'include', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body)}); }
+  try { r = await fetch(base + path, {method, credentials: 'include', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body)}); }
   catch { throw {status: 0, message: 'Нет связи с сервером. Попробуйте позже.'}; }
   let d = null; try { d = await r.json(); } catch {}
   if (!r.ok) {
@@ -133,7 +133,7 @@ async function loadMe() {
 
 function enter() { if (S.done) home(); else { fillTz(); drawChips(); step(1); go('onb'); } }
 
-function home() { renderDash(); go('home'); }
+function home() { go('home'); renderDash(); } // сначала показываем экран: шкале дня нужна реальная ширина
 
 /* настройки */
 const note = (box, kind, m) => { const a = $('.alert', box), o = $('.okmsg', box); a.hidden = o.hidden = true;

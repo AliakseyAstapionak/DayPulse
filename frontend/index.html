@@ -116,6 +116,37 @@
 </section>
 
 </main>
+
+<!-- Окно события: создание и правка -->
+<dialog id="evd" aria-labelledby="evh">
+  <form id="evf" novalidate>
+    <h3 id="evh">Новое событие</h3>
+    <label>Название<input name="ttl" maxlength="100" autocomplete="off" placeholder="Например, созвон с командой"></label>
+    <label>Дата<input type="date" name="date" min="2000-01-01" max="2100-12-31"></label>
+    <div class="row">
+      <label class="tf">Начало<button type="button" class="clr" data-f="start" aria-label="Убрать время начала">убрать</button><input type="time" name="start"></label>
+      <label class="tf">Конец<button type="button" class="clr" data-f="end" aria-label="Убрать время конца">убрать</button><input type="time" name="end"></label>
+    </div>
+    <div class="dur" id="dur" aria-live="polite"></div>
+    <label>Заметка <small class="hint" style="display:inline">(необязательно)</small><textarea name="notes" maxlength="255" placeholder="Ссылка, адрес, что взять с собой"></textarea></label>
+    <div class="alert" hidden role="alert"></div>
+    <div class="dacts">
+      <button type="button" class="btn ghost sm danger" id="evdel" hidden>Удалить</button>
+      <span class="sp"></span>
+      <button type="button" class="btn ghost sm" id="evcancel">Отмена</button>
+      <button class="btn sm" id="evsave">Сохранить</button>
+    </div>
+  </form>
+</dialog>
+<dialog id="hcd" aria-labelledby="hch">
+  <div class="hcw">
+    <div class="hct"><h3 id="hch">Календарь привычек</h3><button type="button" class="mini" id="hcclose">Закрыть</button></div>
+    <div id="hcb"></div>
+    <div class="alert" id="hcerr" hidden role="alert"></div>
+  </div>
+</dialog>
+<div id="toast" role="status" aria-live="polite" hidden></div>
+
 <script src="dash.js"></script>
 <script src="app.js"></script>
 </body>
