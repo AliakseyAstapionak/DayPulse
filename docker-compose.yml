@@ -103,6 +103,15 @@ services:
     networks:
       - daypulse_net
 
+  daypulse_fun_service:
+    build:
+      context: ./fun-service
+      dockerfile: Dockerfile
+    container_name: daypulse_fun_app
+    restart: on-failure
+    networks:
+      - daypulse_net
+
   nginx:
     image: nginx:alpine
     container_name: daypulse_nginx
@@ -115,6 +124,7 @@ services:
       - daypulse_users_service
       - daypulse_calendar_service
       - daypulse_habits_service
+      - daypulse_fun_service
     restart: unless-stopped
     networks:
       - daypulse_net

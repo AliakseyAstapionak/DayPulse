@@ -42,6 +42,7 @@ function renderDash() {
     <section class="t a-cal"><h3>Календарь</h3><div id="cal"></div></section>
     <section class="t a-hab"><div class="th"><h3>Привычки</h3><button type="button" class="mini" id="hall">Календарь привычек</button></div><div id="hab"></div></section>
     <section class="t a-day" id="evs"></section>
+    <section class="t a-fun" id="fun"></section>
     <section class="t a-prof"><h3>Профиль</h3>${p ? `<div class="facts">
       <div class="tile"><span>Возраст</span><b>${years(p.age)}</b></div>
       <div class="tile"><span>Знак</span><b>${esc(p.zodiac_sign)}</b></div>
@@ -53,7 +54,7 @@ function renderDash() {
   </div>`;
   $('#edit').onclick = openSettings; $('#out').onclick = logout;
   bindCal(); bindDay(); bindHab(); bindDialog();
-  drawCal(); drawEvs(); drawHab(); loadMonth(); loadHab();
+  bindFun(); drawCal(); drawEvs(); drawHab(); loadMonth(); loadHab();
 }
 
 /* ---------- месяц ---------- */
@@ -167,6 +168,7 @@ function drawEvs() {
   const tl = $('#tl'), anchor = items.length ? Math.min(...items.map(i => i.left)) : isToday ? (nowMin - from * 60) * pph / 60 : 0;
   tl.scrollLeft = Math.max(0, anchor - 60);
   box._shift = shift;
+  drawFun(); // подтянет установку и гороскоп, если день или знак сменились
 }
 let globalBound = false;
 function bindDay() {
