@@ -86,7 +86,9 @@ async def change_password(data: ChangePasswordSchema, current_user: CurrentUser,
 
 
 # TODO: после любого изменения интересов публиковать событие profile.interests.updated (RabbitMQ)
+# TODO сделать какой то список готовых чтобы было быстрее добавлять их, также и при регистрации
 @router.post("/interests", response_model=InterestsSchema, status_code=status.HTTP_201_CREATED)
+
 async def add_interest(data: AddInterestSchema, current_user: CurrentUser, db: DB):
     onboarding = await locked_onboarding(current_user, db)
     if data.name in onboarding.interests:
