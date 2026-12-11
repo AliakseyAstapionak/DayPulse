@@ -103,6 +103,41 @@ services:
     networks:
       - daypulse_net
 
+  daypulse_news_db:
+    image: postgres:15-alpine
+    container_name: daypulse_news_db
+    ports:
+      - "127.0.0.1:5464:5432"
+    env_file:
+      - ./news-service/.env
+    volumes:
+      - daypulse_news_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+    networks:
+      - daypulse_net
+
+  daypulse_news_service:
+    build:
+      context: ./news-service
+      dockerfile: Dockerfile
+    container_name: daypulse_news_app
+    restart: on-failure
+    env_file:
+      - ./news-service/.env
+    environment:
+      - DB_HOST=daypulse_news_db
+      - DB_PORT=5432
+      - USERS_URL=http://daypulse_users_service:8000
+    depends_on:
+      daypulse_news_db:
+        condition: service_healthy
+    networks:
+      - daypulse_net
+
   daypulse_fun_service:
     build:
       context: ./fun-service
@@ -125,6 +160,7 @@ services:
       - daypulse_calendar_service
       - daypulse_habits_service
       - daypulse_fun_service
+      - daypulse_news_service
     restart: unless-stopped
     networks:
       - daypulse_net
@@ -133,6 +169,7 @@ volumes:
   daypulse_users_pgdata:
   daypulse_calendar_pgdata:
   daypulse_habits_pgdata:
+  daypulse_news_pgdata:
 
 networks:
   daypulse_net:

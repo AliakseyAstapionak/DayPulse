@@ -17,6 +17,7 @@ MAX_DICE = 6
 
 
 def seeded(*parts: str) -> random.Random:
+    """Генератор, зависящий только от переданных строк: тот же день и знак дают тот же результат."""
     digest = hashlib.sha256("|".join(parts).encode()).digest()
     return random.Random(int.from_bytes(digest[:8], "big"))
 
@@ -65,6 +66,7 @@ async def day_info(
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Неизвестный знак зодиака")
 
     iso = day.isoformat()
+    # установка общая для всех на день, гороскоп зависит ещё и от знака
     intention = seeded("intention", iso).choice(INTENTIONS)
     rnd = seeded("horoscope", iso, sign)
     text = " ".join([rnd.choice(OPENERS), rnd.choice(AREAS["work"]), rnd.choice(AREAS["love"]), rnd.choice(AREAS["health"])])

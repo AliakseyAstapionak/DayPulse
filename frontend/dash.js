@@ -49,12 +49,11 @@ function renderDash() {
       <div class="tile"><span>Часовой пояс</span><b>${esc(p.timezone)}</b></div></div>
       ${p.goal ? `<p class="sub" style="margin:0 0 12px">Цель: ${esc(p.goal)}</p>` : ''}
       <div class="chips">${p.interests.map(i => `<span class="chip on">${esc(i)}</span>`).join('')}</div>` : '<p class="empty">Профиль пока пуст</p>'}</section>
-    <section class="t a-news"><h3>Новости</h3>
-      <p class="empty">Лента новостей появится, когда будет подключён сервис новостей. Она подстроится под твои интересы${p && p.interests.length ? ': ' + esc(p.interests.slice(0, 5).join(', ')) : ''}.</p></section>
+    <section class="t a-news" id="news"></section>
   </div>`;
   $('#edit').onclick = openSettings; $('#out').onclick = logout;
   bindCal(); bindDay(); bindHab(); bindDialog();
-  bindFun(); drawCal(); drawEvs(); drawHab(); loadMonth(); loadHab();
+  bindFun(); bindNews(); drawCal(); drawEvs(); drawHab(); loadMonth(); loadHab();
 }
 
 /* ---------- месяц ---------- */
