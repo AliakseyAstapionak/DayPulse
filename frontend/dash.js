@@ -167,6 +167,7 @@ function drawEvs() {
   const tl = $('#tl'), anchor = items.length ? Math.min(...items.map(i => i.left)) : isToday ? (nowMin - from * 60) * pph / 60 : 0;
   tl.scrollLeft = Math.max(0, anchor - 60);
   box._shift = shift;
+  if ($('#hab')) drawHab();
   drawFun(); // подтянет установку и гороскоп, если день или знак сменились
 }
 let globalBound = false;
@@ -259,11 +260,12 @@ function bindDialog() {
 /* ---------- привычки: неделя отметок, серия считается на сервере ---------- */
 async function loadHab() { try { D.hab = await api('GET', '/', undefined, HAB); drawHab(); } catch (x) { derr(x); } }
 function drawHab() {
-  const today = new Date(), days = Array.from({length: 7}, (_, i) => iso(new Date(today.getFullYear(), today.getMonth(), today.getDate() - 6 + i))), t = days[6];
-  $('#hab').innerHTML = (D.hab.length ? D.hab.map(h => `<div class="hrow">
+  const base = parseISO(D.sel), td = iso(new Date()), days = Array.from({length: 7}, (_, i) => iso(new Date(base.getFullYear(), base.getMonth(), base.getDate() - 6 + i))), t = D.sel;
+  const fut = D.sel > td, selLbl = base.toLocaleDateString('ru-RU', {day: 'numeric', month: 'long', weekday: 'long'});
+  $('#hab').innerHTML = `<p class="habday">Отметки за <b>${selLbl}</b>${fut ? '<small>Будущий день: отметить можно только сегодняшний и прошедшие дни</small>' : ''}</p>` + (D.hab.length ? D.hab.map(h => `<div class="hrow">
       <div class="hmeta"><button type="button" class="hname" data-o="${h.id}" title="Открыть календарь привычки">${esc(h.name)}</button><small class="streak">${h.streak ? 'серия: ' + h.streak + ' ' + plural(h.streak, 'день', 'дня', 'дней') : 'серии пока нет'}</small></div>
       <div class="hdots">${days.map(k => { const on = h.done_dates.includes(k), dt = parseISO(k);
-        return `<button type="button" class="hd${on ? ' on' : ''}${k === t ? ' td' : ''}" data-h="${h.id}" data-d="${k}" aria-pressed="${on}" title="${dt.toLocaleDateString('ru-RU', {weekday: 'short', day: 'numeric', month: 'short'})}" aria-label="${esc(h.name)}, ${dt.getDate()} ${GEN[dt.getMonth()]}">${dt.getDate()}</button>`; }).join('')}</div>
+        return `<button type="button" class="hd${on ? ' on' : ''}${k === t ? ' td' : ''}"${k > td ? ' disabled' : ''} data-h="${h.id}" data-d="${k}" aria-pressed="${on}" title="${dt.toLocaleDateString('ru-RU', {weekday: 'short', day: 'numeric', month: 'short'})}" aria-label="${esc(h.name)}, ${dt.getDate()} ${GEN[dt.getMonth()]}">${dt.getDate()}</button>`; }).join('')}</div>
       <button type="button" class="x" data-x="${h.id}" aria-label="Удалить привычку ${esc(h.name)}">×</button></div>`).join('') : '<p class="empty">Добавь первую привычку и отмечай дни.</p>')
     + `<div class="add"><input id="hin" maxlength="60" placeholder="Например, выпить воды" aria-label="Название привычки"><button type="button" class="mini" id="hadd">Добавить</button></div>`;
 }

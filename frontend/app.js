@@ -145,7 +145,11 @@ function drawS() {
     ? interests().map(t => `<span class="chip on">${esc(t)}<button type="button" class="x" data-del="${esc(t)}" aria-label="Удалить ${esc(t)}">×</button></span>`).join('')
     : '<small class="hint">Интересов пока нет</small>';
   $('#sclear').hidden = !interests().length;
+  const rest = PRESETS.filter(t => !interests().includes(t));
+  $('#ssug').innerHTML = rest.length ? rest.map(t => `<button type="button" class="chip" data-add="${esc(t)}">+ ${esc(t)}</button>`).join('') : '<small class="hint">Все готовые темы уже добавлены</small>';
 }
+function drawHead() { const p = S.profile; $('#sav').textContent = (S.user || '?')[0].toUpperCase();
+  $('#ssum').textContent = p ? `${S.user} · ${years(p.age)} · ${p.zodiac_sign}` : S.user; }
 function zodS() { const v = $('#sbd').value, z = $('#szod');
   if (!v || v >= todayISO()) return z.hidden = true;
   z.hidden = false; z.innerHTML = `<div><b>${zodiac(v)}</b><br><span class="sub" style="margin:0">${years(ageOf(v))}</span></div>`; }
@@ -153,10 +157,12 @@ function openSettings() {
   if (!S.profile) return;
   $('#sbd').max = todayISO(); $('#sbd').min = (+todayISO().slice(0, 4) - 120) + todayISO().slice(4);
   $('#facc [name=username]').value = S.user; $('#sbd').value = S.profile.birth_date; zodS();
-  resetClear(); drawS(); $('#fpass').reset();
+  resetClear(); drawS(); drawHead(); $('#fpass').reset();
   [$('#facc'), $('#fint'), $('#fpass')].forEach(b => note(b)); go('set');
 }
-$('#sback').onclick = home;
+$('#sback').onclick = home; $('#sout').onclick = logout;
+$('#ssug').onclick = async e => { const t = e.target.dataset.add; if (!t) return;
+  try { note(box()); S.profile.interests = (await post('/me/interests', {name: t})).interests; drawS(); } catch (x) { failMsg(box(), x); } };
 $('#sbd').oninput = zodS;
 
 /* аккаунт: PATCH /me, отправляем только изменённое */
@@ -170,7 +176,7 @@ $('#facc').onsubmit = e => { e.preventDefault();
   if (bd !== S.profile.birth_date) ch.birth_date = bd;
   if (!Object.keys(ch).length) return note(f, 'ok', 'Изменений нет');
   busy($('.btn', f), async () => { try { note(f);
-    const m = await patch('/me', ch); S.id = m.id; S.user = m.username; S.profile = m.profile; zodS();
+    const m = await patch('/me', ch); S.id = m.id; S.user = m.username; S.profile = m.profile; zodS(); drawHead();
     note(f, 'ok', 'Сохранено'); } catch (x) { failMsg(f, x); } });
 };
 

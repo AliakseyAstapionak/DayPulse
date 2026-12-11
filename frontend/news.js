@@ -59,7 +59,7 @@ function paintNews() {
   if (t.less.length) parts.push('меньше: ' + t.less.join(', '));
   const taste = parts.length ? `<p class="news-taste">Учитываем твои отметки, ${esc(parts.join('; '))}.</p>` : '';
   const note = N.personalized ? '' : '<p class="news-taste">Профиль сейчас недоступен, поэтому показываем общую ленту.</p>';
-  if (!N.items.length) { body.innerHTML = note + '<p class="empty">Сейчас нет новостей для показа. Попробуй обновить подборку позже.</p>'; return; }
+  if (!N.items.length) { body.innerHTML = note + '<p class="empty">Новостей нет: источники могли быть временно недоступны или нет связи. Нажми «Обновить» чуть позже.</p>'; return; }
   const more = N.state === 'loading'
     ? '<button type="button" class="mini" disabled>Загружаю…</button>'
     : N.hasMore ? '<button type="button" class="mini" data-more="1">Показать ещё</button>' : '<p class="news-taste">Это все новости на сейчас. Загляни позже, ленты обновляются.</p>';

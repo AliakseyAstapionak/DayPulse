@@ -8,6 +8,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600&family=Unbounded:wght@500;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="theme.css">
 </head>
 <body>
 <div class="blob b1"></div><div class="blob b2"></div>
@@ -83,35 +84,45 @@
 
 <!-- Настройки -->
 <section id="set" class="view" hidden>
-  <div class="card wide">
-    <div class="logo"><svg viewBox="0 0 34 34"><rect width="34" height="34" rx="11" fill="url(#g)"/><path d="M5 18h6l3-8 5 15 3-7h7" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>daypulse</div>
-    <button class="back" id="sback">← К профилю</button>
-    <h2>Настройки</h2>
+  <div class="st">
+    <header class="st-top">
+      <button class="st-back" id="sback" type="button">← На главную</button>
+      <div class="st-me"><span class="st-av" id="sav"></span>
+        <div><h2>Настройки</h2><p id="ssum"></p></div></div>
+    </header>
+    <div class="st-grid">
+      <form class="sc" id="facc" novalidate>
+        <div class="sc-h"><i class="ic ic-blue">👤</i><div><h3>Аккаунт</h3><p>Имя и дата рождения. По дате считаем возраст и знак зодиака</p></div></div>
+        <label>Имя пользователя<input name="username" autocomplete="username" maxlength="32"><small class="hint">3–32 символа: латиница, цифры и _</small></label>
+        <label>Дата рождения<input type="date" name="birth_date" id="sbd"></label>
+        <div class="zod" id="szod" hidden></div>
+        <div class="alert" hidden></div><div class="okmsg" hidden></div>
+        <button class="btn sm">Сохранить</button>
+      </form>
 
-    <form class="sec" id="facc" novalidate>
-      <h2 style="font-size:1.1rem">Аккаунт</h2>
-      <label>Имя пользователя<input name="username" autocomplete="username" maxlength="32"><small class="hint">3–32 символа: латиница, цифры и _</small></label>
-      <label>Дата рождения<input type="date" name="birth_date" id="sbd"></label>
-      <div class="zod" id="szod" hidden></div>
-      <div class="alert" hidden></div><div class="okmsg" hidden></div>
-      <button class="btn sm">Сохранить</button>
-    </form>
+      <div class="sc sc-int" id="fint">
+        <div class="sc-h"><i class="ic ic-pink">✨</i><div><h3>Интересы</h3><p>По ним подбираем новости. Изменения применяются сразу</p></div></div>
+        <div class="chips" id="schips"></div>
+        <input id="scustom" placeholder="Своя тема, затем Enter" maxlength="40" aria-label="Новый интерес">
+        <p class="sug-l">Быстро добавить</p>
+        <div class="chips sug" id="ssug"></div>
+        <div class="alert" hidden></div><div class="okmsg" hidden></div>
+        <button type="button" class="btn ghost sm" id="sclear">Удалить все</button>
+      </div>
 
-    <div class="sec" id="fint">
-      <h2 style="font-size:1.1rem">Интересы</h2>
-      <div class="chips" id="schips"></div>
-      <input id="scustom" placeholder="Новый интерес, затем Enter" maxlength="40" style="margin-bottom:14px">
-      <div class="alert" hidden></div><div class="okmsg" hidden></div>
-      <button type="button" class="btn ghost sm" id="sclear">Удалить все</button>
+      <form class="sc" id="fpass" novalidate>
+        <div class="sc-h"><i class="ic ic-green">🔒</i><div><h3>Пароль</h3><p>Смена пароля не завершает текущую сессию</p></div></div>
+        <label>Текущий пароль<input name="current" type="password" autocomplete="current-password" maxlength="128"></label>
+        <label>Новый пароль<input name="next" type="password" autocomplete="new-password" maxlength="72"><small class="hint">8–72 символа, буквы и цифры, без пробелов по краям</small></label>
+        <div class="alert" hidden></div><div class="okmsg" hidden></div>
+        <button class="btn sm">Сменить пароль</button>
+      </form>
+
+      <div class="sc sc-out">
+        <div class="sc-h"><i class="ic ic-amber">🚪</i><div><h3>Сессия</h3><p>Выйти из аккаунта на этом устройстве</p></div></div>
+        <button type="button" class="btn ghost sm danger" id="sout">Выйти</button>
+      </div>
     </div>
-
-    <form class="sec" id="fpass" novalidate>
-      <h2 style="font-size:1.1rem">Пароль</h2>
-      <label>Текущий пароль<input name="current" type="password" autocomplete="current-password" maxlength="128"></label>
-      <label>Новый пароль<input name="next" type="password" autocomplete="new-password" maxlength="72"><small class="hint">8–72 символа, буквы и цифры, без пробелов по краям</small></label>
-      <div class="alert" hidden></div><div class="okmsg" hidden></div>
-      <button class="btn sm">Сменить пароль</button>
-    </form>
   </div>
 </section>
 
