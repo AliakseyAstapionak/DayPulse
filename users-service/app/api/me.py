@@ -75,7 +75,6 @@ async def update_me(data: AccountUpdateSchema, current_user: CurrentUser, db: DB
 
 @router.post("/password", status_code=status.HTTP_204_NO_CONTENT)
 async def change_password(data: ChangePasswordSchema, current_user: CurrentUser, db: DB) -> None:
-    # TODO добавить ограниченное количество запросов
     if not await verify_password(data.current_password, current_user.hashed_pwd):
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Неверный текущий пароль")
     if await verify_password(data.new_password, current_user.hashed_pwd):
@@ -85,11 +84,10 @@ async def change_password(data: ChangePasswordSchema, current_user: CurrentUser,
     await UsersRepo.change_password(db=db, user=current_user, hashed_pwd=await hash_password(data.new_password))
 
 
-# TODO: после любого изменения интересов публиковать событие profile.interests.updated (RabbitMQ)
-# TODO сделать какой то список готовых чтобы было быстрее добавлять их, также и при регистрации
 @router.post("/interests", response_model=InterestsSchema, status_code=status.HTTP_201_CREATED)
 
 async def add_interest(data: AddInterestSchema, current_user: CurrentUser, db: DB):
+    """Добавляет интерес: без повторов и не больше `MAX_INTERESTS`."""
     onboarding = await locked_onboarding(current_user, db)
     if data.name in onboarding.interests:
         raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="Такой интерес уже есть")
@@ -104,6 +102,7 @@ async def add_interest(data: AddInterestSchema, current_user: CurrentUser, db: D
 
 @router.delete("/interests/{name}", response_model=InterestsSchema)
 async def remove_interest(name: str, current_user: CurrentUser, db: DB):
+    """Удаляет один интерес по названию."""
     onboarding = await locked_onboarding(current_user, db)
     name = name.strip()
     if name not in onboarding.interests:

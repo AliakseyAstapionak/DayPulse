@@ -6,6 +6,7 @@ from pydantic import BaseModel
 
 
 class NewsItemSchema(BaseModel):
+    """Новость в подборке: заголовок, источник, ссылка и причины показа."""
 
     id: str
     title: str
@@ -18,6 +19,7 @@ class NewsItemSchema(BaseModel):
 
 
 class TasteSchema(BaseModel):
+    """Темы, которых по отметкам показываем больше и меньше."""
 
     more: list[str]  # темы, которых показываем больше
     less: list[str]  # темы, которых показываем меньше
@@ -29,6 +31,8 @@ class NewsOutSchema(BaseModel):
     personalized: bool  # False: профиль недоступен, лента общая
     has_more: bool  # есть ли ещё новости после этих (для кнопки «Показать ещё»)
     taste: TasteSchema
+    unavailable_sources: list[str] = []  # ленты, которые не загрузились (остальные работают)
+    sources_total: int = 0  # сколько лент опрашивается для этого пользователя
 
 
 class VoteInSchema(BaseModel):

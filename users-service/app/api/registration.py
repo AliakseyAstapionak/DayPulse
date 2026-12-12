@@ -20,7 +20,6 @@ router = APIRouter(prefix="/registration", tags=["registration"])
 USERNAME_TAKEN = "Пользователь с таким именем уже существует!"
 
 
-# TODO добавить ограниченное количество запросов
 @router.post("", response_model=UserOutSchema, status_code=status.HTTP_201_CREATED)
 async def registration(
     newuser: RegistrationSchema,
@@ -42,7 +41,6 @@ async def registration(
         raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=USERNAME_TAKEN)
 
 
-# TODO если 409 перенаправить на изменение
 @router.post(
     "/onboard",
     response_model=OnboardingResponseSchema,
@@ -70,7 +68,6 @@ async def onboard_registration(
             goal=data.goal,
         )
     except IntegrityError:
-        # два запроса одновременно: UNIQUE(user_id) не даст создать второй профиль
         await db.rollback()
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT,

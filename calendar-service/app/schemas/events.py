@@ -22,7 +22,6 @@ def check_event_date(value: date | None) -> date | None:
 
 
 def check_interval(start: time | None, end: time | None) -> None:
-    """Интервал внутри одного дня: конец только вместе с началом и строго позже него."""
     if end is None:
         return
     if start is None:
@@ -54,7 +53,6 @@ class EventCreateSchema(BaseModel):
 
 
 class EventUpdateSchema(BaseModel):
-    """PATCH: меняются только переданные поля."""
 
     model_config = ConfigDict(extra="forbid")
 

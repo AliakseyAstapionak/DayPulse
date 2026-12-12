@@ -6,8 +6,10 @@ const S = {};
 const save = () => {}; // состояние хранит сервер, запрашиваем его через /me
 const go = v => { $$('.view').forEach(e => e.hidden = e.id !== v); scrollTo(0, 0); };
 const err = (box, m) => { box.textContent = m || ''; box.hidden = !m; };
+/** Блокирует кнопку и показывает загрузку, пока выполняется `fn`. */
 async function busy(btn, fn) { btn.disabled = true; btn.classList.add('load'); try { await fn(); } finally { btn.disabled = false; btn.classList.remove('load'); } }
 
+/** Запрос к API с cookie; ошибки сервера превращает в `{status, message}` (русский текст для пользователя). */
 async function api(method, path, body, base = API) {
   let r;
   try { r = await fetch(base + path, {method, credentials: 'include', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body)}); }
@@ -37,6 +39,7 @@ $$('.eye').forEach(b => b.onclick = () => {
 });
 
 /* правила пароля — как в RegistrationSchema */
+/** Проверка пароля по тем же правилам, что на сервере: длина, не только буквы или цифры, без пробелов по краям. */
 const rules = p => ({
   len: p.length >= 8 && new TextEncoder().encode(p).length <= 72,
   mix: p.length > 0 && !(/^\d+$/.test(p) || /^\p{L}+$/u.test(p)),
@@ -74,7 +77,9 @@ $('#reg').onsubmit = e => {
 const PRESETS = ['Музыка','Спорт','Путешествия','Книги','Кино','Кулинария','Технологии','Искусство','Природа','Йога','Игры','Фотография'];
 const topics = [...PRESETS], sel = new Set(); let cur = 1;
 const SIGNS = [[120,'Водолей'],[219,'Рыбы'],[321,'Овен'],[420,'Телец'],[521,'Близнецы'],[621,'Рак'],[723,'Лев'],[823,'Дева'],[923,'Весы'],[1023,'Скорпион'],[1122,'Стрелец'],[1222,'Козерог']];
+/** Знак зодиака по дате `YYYY-MM-DD` (для предпросмотра; итог считает сервер). */
 const zodiac = v => { const [, m, d] = v.split('-').map(Number), k = m * 100 + d; let s = 'Козерог'; for (const [t, n] of SIGNS) if (k >= t) s = n; return s; };
+/** Возраст в полных годах по дате рождения `YYYY-MM-DD`. */
 const ageOf = v => { const [y, m, d] = v.split('-').map(Number), t = new Date(); let a = t.getFullYear() - y; if (t.getMonth() + 1 < m || (t.getMonth() + 1 === m && t.getDate() < d)) a--; return a; };
 const years = n => n + ' ' + (n % 100 > 10 && n % 100 < 15 ? 'лет' : n % 10 === 1 ? 'год' : n % 10 > 1 && n % 10 < 5 ? 'года' : 'лет');
 const todayISO = () => new Date(Date.now() - new Date().getTimezoneOffset() * 6e4).toISOString().slice(0, 10);
@@ -93,12 +98,14 @@ $('#bd').oninput = e => { const v = e.target.value, z = $('#zod');
   z.hidden = false; z.innerHTML = `<div><b>${zodiac(v)}</b><br><span class="sub" style="margin:0">${years(ageOf(v))}</span></div>`; };
 $('#goal').oninput = e => $('#cnt').textContent = e.target.value.length + '/255';
 
+/** Заполняет список часовых поясов и выбирает пояс браузера (или `pick`). */
 function fillTz(id = '#tz', pick) {
   const mine = pick || Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
   let list = typeof Intl.supportedValuesOf === 'function' ? Intl.supportedValuesOf('timeZone') : ['Europe/Moscow','Europe/Minsk','Europe/Kyiv','Europe/Berlin','Asia/Almaty','America/New_York'];
   if (!list.includes(mine)) list = [mine, ...list];
   $(id).innerHTML = list.map(z => `<option${z === mine ? ' selected' : ''}>${esc(z)}</option>`).join('');
 }
+/** Показывает шаг онбординга `n` (1–3) и обновляет прогресс и кнопки. */
 function step(n) {
   cur = n; $$('.step').forEach(s => s.hidden = +s.dataset.s !== n);
   $('#sn').textContent = n; $('.prog i').style.width = n / 3 * 100 + '%';
@@ -122,6 +129,7 @@ $('#next').onclick = () => {
   });
 };
 
+/** Загружает аккаунт и профиль из `/me` в состояние `S`. */
 async function loadMe() {
   let r;
   try { r = await fetch(API + '/me', {credentials: 'include'}); }
@@ -131,6 +139,7 @@ async function loadMe() {
   S.id = m.id; S.user = m.username; S.done = m.is_onboarding_completed; S.profile = m.profile;
 }
 
+/** После входа ведёт на главную или на онбординг, если он не пройден. */
 function enter() { if (S.done) home(); else { fillTz(); drawChips(); step(1); go('onb'); } }
 
 function home() { go('home'); renderDash(); } // сначала показываем экран: шкале дня нужна реальная ширина
@@ -140,6 +149,7 @@ const note = (box, kind, m) => { const a = $('.alert', box), o = $('.okmsg', box
   if (m) { const t = kind === 'ok' ? o : a; t.textContent = m; t.hidden = false; } };
 const failMsg = (box, x) => { if (x.status === 401) { note(box, 'err', 'Сессия истекла. Войдите снова.'); setTimeout(logout, 1600); } else note(box, 'err', x.message); };
 const interests = () => (S.profile && S.profile.interests) || [];
+/** Рисует интересы в настройках и список готовых тем для быстрого добавления. */
 function drawS() {
   $('#schips').innerHTML = interests().length
     ? interests().map(t => `<span class="chip on">${esc(t)}<button type="button" class="x" data-del="${esc(t)}" aria-label="Удалить ${esc(t)}">×</button></span>`).join('')
@@ -153,6 +163,7 @@ function drawHead() { const p = S.profile; $('#sav').textContent = (S.user || '?
 function zodS() { const v = $('#sbd').value, z = $('#szod');
   if (!v || v >= todayISO()) return z.hidden = true;
   z.hidden = false; z.innerHTML = `<div><b>${zodiac(v)}</b><br><span class="sub" style="margin:0">${years(ageOf(v))}</span></div>`; }
+/** Открывает настройки, заполняя формы текущими данными профиля. */
 function openSettings() {
   if (!S.profile) return;
   $('#sbd').max = todayISO(); $('#sbd').min = (+todayISO().slice(0, 4) - 120) + todayISO().slice(4);
@@ -209,6 +220,7 @@ $('#fpass').onsubmit = e => { e.preventDefault();
     f.reset(); note(f, 'ok', 'Пароль изменён'); } catch (x) { failMsg(f, x); } });
 };
 
+/** Выход: удаляет cookie на сервере, очищает состояние и показывает экран входа. */
 async function logout() {
   try { await fetch(API + '/logout', {method: 'POST', credentials: 'include'}); } catch {}
   Object.keys(S).forEach(k => delete S[k]); sel.clear();

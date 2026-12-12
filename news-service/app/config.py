@@ -1,4 +1,3 @@
-"""Настройки сервиса из переменных окружения и файла `.env` рядом с `app/`."""
 from pathlib import Path
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
@@ -7,6 +6,7 @@ ENV_FILE = Path(__file__).resolve().parent.parent / '.env'
 
 
 class DBSettings(BaseSettings):
+    """Параметры подключения к PostgreSQL."""
 
     DB_USER: str
     DB_PASS: str

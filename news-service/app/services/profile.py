@@ -1,4 +1,3 @@
-"""Клиент users-service: читает интересы, цель и язык пользователя для подбора новостей."""
 import logging
 from dataclasses import dataclass
 

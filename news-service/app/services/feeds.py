@@ -116,22 +116,27 @@ def parse_feed(source: Source, content: bytes) -> list[Article]:
 
 # url ленты -> (когда загружена, новости)
 _cache: dict[str, tuple[float, list[Article]]] = {}
+# url лент, которые не удалось загрузить при последней попытке (чтобы сказать об этом пользователю)
+_errors: set[str] = set()
 _lock = asyncio.Lock()
 RETRY_AFTER = 60  # после неудачной загрузки пробуем снова через минуту
 
 
 async def _load(client: httpx.AsyncClient, source: Source) -> list[Article]:
+    """Скачивает одну ленту и разбирает её; при HTTP-ошибке бросает исключение."""
     r = await client.get(source.url)
     r.raise_for_status()
     return parse_feed(source, r.content)
 
 
 def _is_stale(source: Source, now: float) -> bool:
+    """Лента ещё не загружалась или её кэш старше `FEEDS_TTL`."""
     item = _cache.get(source.url)
     return item is None or now - item[0] > newssettings.FEEDS_TTL
 
 
 async def get_articles(sources: list[Source]) -> list[Article]:
+    """Новости из лент `sources`: устаревшие загружает параллельно, упавшие пропускает (оставляя старые данные), остальные берёт из кэша."""
     if any(_is_stale(s, time.monotonic()) for s in sources):
         async with _lock:  # одновременные запросы не должны грузить одни и те же ленты по нескольку раз
             now = time.monotonic()
@@ -145,13 +150,20 @@ async def get_articles(sources: list[Source]) -> list[Article]:
                 for s, res in zip(stale, results):
                     if isinstance(res, Exception):
                         log.warning("лента %s недоступна: %s", s.name, res)
+                        _errors.add(s.url)
                         old = _cache.get(s.url, (0, []))[1]  # оставляем старые новости, если они были
                         _cache[s.url] = (now - newssettings.FEEDS_TTL + RETRY_AFTER, old)
                     else:
                         _cache[s.url] = (now, res)
+                        _errors.discard(s.url)
                         for a in res:
                             INDEX[a.id] = a
                             INDEX.move_to_end(a.id)
                 while len(INDEX) > INDEX_SIZE:
                     INDEX.popitem(last=False)
     return [a for s in sources for a in _cache.get(s.url, (0, []))[1]]
+
+
+def unavailable(sources: list[Source]) -> list[str]:
+    """Названия лент из `sources`, которые не удалось загрузить при последней попытке."""
+    return [s.name for s in sources if s.url in _errors]

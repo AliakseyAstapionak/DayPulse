@@ -57,6 +57,7 @@ class Taste:
 
 
 def build_taste(rows: list[NewsFeedbackModel], now: datetime | None = None) -> Taste:
+    """Считает вкусы по отметкам: вес отметки вдвое падает за `HALF_LIFE_DAYS`, суммы по темам и источникам ограничены `VOTE_CLAMP`."""
 
     now = now or datetime.now(timezone.utc)
     taste = Taste()
@@ -74,10 +75,12 @@ def build_taste(rows: list[NewsFeedbackModel], now: datetime | None = None) -> T
 
 @dataclass
 class UserTopics:
+    """Темы пользователя: ключ темы -> (название для показа, шаблон поиска слов)."""
     items: dict[str, tuple[str, Matcher]]
 
     @staticmethod
     def from_profile(profile: Profile | None) -> "UserTopics":
+        """Строит темы из интересов: известные берёт из каталога, свои превращает в поиск по основам слов."""
 
         items: dict[str, tuple[str, Matcher]] = {}
         for raw in (profile.interests if profile else ()):
@@ -93,6 +96,7 @@ class UserTopics:
 
 
 def topic_hits(article: Article, ut: UserTopics) -> dict:
+    """Темы, найденные в новости: темы каталога и собственные интересы пользователя."""
     hits = dict(catalog_hits(article))
     for tid, (_, m) in ut.items.items():
         if tid not in CATALOG_KEYS.values():
@@ -103,6 +107,7 @@ def topic_hits(article: Article, ut: UserTopics) -> dict:
 
 
 def goal_hit(article: Article, goal_matcher: Matcher | None) -> list[str]:
+    """Слова из цели пользователя, найденные в новости (для показа не больше двух)."""
     if not goal_matcher:
         return []
     h = hit_for(article, goal_matcher)
@@ -110,6 +115,7 @@ def goal_hit(article: Article, goal_matcher: Matcher | None) -> list[str]:
 
 
 def quote(ws: list[str]) -> str:
+    """Оформляет слова в «ёлочках» через запятую для текста причины."""
     return ", ".join(f"«{w}»" for w in ws)
 
 
@@ -191,7 +197,6 @@ def rank(
     counts: dict[str, int] = {}
 
     def pick(pool: list[Ranked], cap: int | None) -> None:
-        """Добирает в `out` лучшие новости пула; `cap` ограничивает число новостей из одного источника (None: без лимита)."""
         for r in sorted(pool, key=lambda r: -r.score):
             if len(out) >= limit:
                 return

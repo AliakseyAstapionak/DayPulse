@@ -22,7 +22,6 @@ async def login(
 ):
     user = await UsersRepo.get_by_username(username=data.username, db=db)
 
-    # всегда проверяем хеш чтобы не светить тайминг
     hashed = user.hashed_pwd if user else DUMMY_HASH
     password_ok = await verify_password(data.password, hashed)
 

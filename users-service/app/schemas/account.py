@@ -6,7 +6,6 @@ from app.schemas.registration import Password, Username, check_birth_date, clean
 
 
 class AccountUpdateSchema(BaseModel):
-    """PATCH /me: меняются только переданные поля (имя и/или дата рождения)."""
 
     model_config = ConfigDict(extra="forbid")  # опечатка в имени поля = 422
 

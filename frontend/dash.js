@@ -14,15 +14,18 @@ const dur = m => { const h = Math.floor(m / 60), r = m % 60; return (h ? h + ' �
 
 /* ---------- уведомления и ошибки ---------- */
 let toastTimer = null;
+/** Короткое уведомление: `ok` исчезает быстро, ошибка висит дольше. */
 function toast(msg, kind = 'err') {
   const t = $('#toast'); t.textContent = msg; t.className = kind; t.hidden = false;
   clearTimeout(toastTimer); toastTimer = setTimeout(() => t.hidden = true, kind === 'ok' ? 2600 : 5500);
 }
+/** Показывает ошибку запроса; при 401 сообщает об истёкшей сессии и выходит из аккаунта. */
 const derr = x => {
   if (x.status === 401) { toast('Сессия истекла. Войдите снова.'); setTimeout(logout, 1600); }
   else toast(x.message || 'Что-то пошло не так. Попробуйте ещё раз.');
 };
 /* двухшаговое подтверждение вместо confirm() */
+/** Двухшаговое подтверждение вместо `confirm()`: первое нажатие меняет подпись, второе выполняет `run`. */
 function confirmTap(b, run, label = 'Удалить?') {
   if (b.dataset.sure) { clearTimeout(b._t); delete b.dataset.sure; return run(); }
   b.dataset.sure = '1'; b.dataset.orig = b.textContent; b.textContent = label; b.classList.add('sure');
@@ -30,6 +33,7 @@ function confirmTap(b, run, label = 'Удалить?') {
 }
 
 /* ---------- каркас ---------- */
+/** Рисует главную (плитки календаря, привычек, дня, развлечений, профиля, новостей) и запускает загрузку данных. */
 function renderDash() {
   const p = S.profile, now = new Date();
   Object.assign(D, {view: new Date(), sel: iso(now), ev: {}, byId: {}, hab: [], loaded: false, edit: null});
@@ -58,6 +62,7 @@ function renderDash() {
 
 /* ---------- месяц ---------- */
 const monthRange = () => { const y = D.view.getFullYear(), m = D.view.getMonth(); return [iso(new Date(y, m, 1)), iso(new Date(y, m + 1, 0))]; };
+/** Загружает события выбранного месяца; устаревшие ответы (после смены месяца) отбрасывает. */
 async function loadMonth() {
   const tok = ++D.tok, [s, e] = monthRange();
   try {
@@ -79,6 +84,7 @@ function bindCal() {
     } else if (b.dataset.d) goDay(b.dataset.d);
   };
 }
+/** Рисует месячную сетку календаря с отметками дня, сегодняшнего дня и числом событий. */
 function drawCal() {
   const v = D.view, y = v.getFullYear(), m = v.getMonth();
   const first = (new Date(y, m, 1).getDay() + 6) % 7, days = new Date(y, m + 1, 0).getDate(), today = iso(new Date());
@@ -102,6 +108,7 @@ async function goDay(k, reload = false) {
 const MIN_PPH = 72, LANE_H = 46, RULER_H = 28, SNAP = 15; // px в часе (минимум), высота дорожки, высота линейки, шаг клика по шкале
 const CH_TITLE = 7.4, CH_SMALL = 6.2; // оценка ширины символа для подписей
 
+/** Раскладывает события дня по дорожкам шкалы: ширина полоски пропорциональна длительности, подписи не накладываются. */
 function layoutDay(timed, from, pph) {
   const items = timed.map(e => {
     const a = toMin(e.start_time), b = e.end_time ? toMin(e.end_time) : null;
@@ -117,12 +124,14 @@ function layoutDay(timed, from, pph) {
   items.forEach(it => { let l = lanes.findIndex(end => end <= it.left); if (l < 0) l = lanes.length; lanes[l] = it.occ; it.lane = l; });
   return {items, laneCount: Math.max(lanes.length, 1)};
 }
+/** Сколько минут занято в дне: пересекающиеся события учитываются один раз. */
 function busyMinutes(timed) { // занятое время без двойного учёта пересечений
   const iv = timed.filter(e => e.end_time).map(e => [toMin(e.start_time), toMin(e.end_time)]).sort((x, y) => x[0] - y[0]);
   let total = 0, cs = null, ce = null;
   iv.forEach(([a, b]) => { if (cs === null) { cs = a; ce = b; } else if (a <= ce) ce = Math.max(ce, b); else { total += ce - cs; cs = a; ce = b; } });
   return cs === null ? 0 : total + ce - cs;
 }
+/** Рисует выбранный день: сводку, события без времени и горизонтальную шкалу со временем и маркером «сейчас». */
 function drawEvs() {
   const box = $('#evs'); if (!box) return;
   const list = D.ev[D.sel] || [], t = parseISO(D.sel), now = new Date(), isToday = D.sel === iso(now);
@@ -171,6 +180,7 @@ function drawEvs() {
   drawFun(); // подтянет установку и гороскоп, если день или знак сменились
 }
 let globalBound = false;
+/** Навешивает обработчики плитки дня: навигация, создание события кликом по шкале, перерисовка при ресайзе и раз в минуту. */
 function bindDay() {
   const box = $('#evs');
   box.onclick = e => {
@@ -196,12 +206,14 @@ function bindDay() {
 }
 
 /* ---------- окно события: создание, правка, удаление ---------- */
+/** Проверяет интервал времени в форме события теми же правилами, что на сервере; возвращает `[поле, сообщение]` или `null`. */
 function timeIssue(E) { // проверка интервала — те же правила, что на сервере
   const a = E.start.value, b = E.end.value;
   if (b && !a) return ['start', 'Укажите время начала: без него конец не имеет смысла'];
   if (a && b && b <= a) return ['end', b === a ? 'Начало и конец совпадают. Конец должен быть позже начала' : 'Конец раньше начала. Событие должно укладываться в один день'];
   return null;
 }
+/** Живая подсказка в форме события: длительность, предпросмотр на шкале или ошибка интервала. */
 function liveCheck() {
   const E = $('#evf').elements, is = timeIssue(E), a = E.start.value, b = E.end.value, out = $('#dur');
   ['start', 'end'].forEach(n => E[n].classList.toggle('bad', !!is && is[0] === n));
@@ -211,6 +223,7 @@ function liveCheck() {
   else if (a) out.innerHTML = '<p>Без конца: на шкале событие отметится точкой</p>';
   else out.innerHTML = '<p>Без времени: событие на весь день</p>';
 }
+/** Открывает окно события: создание (с подставленным временем) или правка существующего. */
 function openEv(ev, pre = {}) {
   const f = $('#evf'), E = f.elements; D.edit = ev || null;
   $('#evh').textContent = ev ? 'Редактирование' : 'Новое событие';
@@ -222,6 +235,7 @@ function openEv(ev, pre = {}) {
   liveCheck(); $('#evd').showModal(); E.ttl.focus();
 }
 let dlgBound = false;
+/** Один раз навешивает обработчики окна события: сохранение (PATCH шлёт только изменённое), удаление, отмена. */
 function bindDialog() {
   if (dlgBound) return; dlgBound = true;
   const dlg = $('#evd'), f = $('#evf');
@@ -258,7 +272,9 @@ function bindDialog() {
 }
 
 /* ---------- привычки: неделя отметок, серия считается на сервере ---------- */
+/** Загружает привычки пользователя с серией и датами выполнения. */
 async function loadHab() { try { D.hab = await api('GET', '/', undefined, HAB); drawHab(); } catch (x) { derr(x); } }
+/** Рисует привычки: неделя отметок, оканчивающаяся выбранным днём; будущие дни отметить нельзя. */
 function drawHab() {
   const base = parseISO(D.sel), td = iso(new Date()), days = Array.from({length: 7}, (_, i) => iso(new Date(base.getFullYear(), base.getMonth(), base.getDate() - 6 + i))), t = D.sel;
   const fut = D.sel > td, selLbl = base.toLocaleDateString('ru-RU', {day: 'numeric', month: 'long', weekday: 'long'});
@@ -269,6 +285,7 @@ function drawHab() {
       <button type="button" class="x" data-x="${h.id}" aria-label="Удалить привычку ${esc(h.name)}">×</button></div>`).join('') : '<p class="empty">Добавь первую привычку и отмечай дни.</p>')
     + `<div class="add"><input id="hin" maxlength="60" placeholder="Например, выпить воды" aria-label="Название привычки"><button type="button" class="mini" id="hadd">Добавить</button></div>`;
 }
+/** Обработчики плитки привычек: добавить, отметить или снять день, удалить, открыть календарь привычки. */
 function bindHab() {
   const box = $('#hab');
   $('#hall').onclick = () => openHC('all');
@@ -298,6 +315,7 @@ const HIST = 400; // столько дней истории хранит и пр
 const H = {mode: 'all', view: new Date(), day: null, busy: false};
 const hcol = h => HCOL[D.hab.findIndex(o => o.id === h.id) % HCOL.length];
 
+/** Открывает календарь привычек в режиме одной привычки или всех сразу. */
 function openHC(mode) {
   bindHC(); H.mode = mode; H.view = new Date(); H.day = null;
   err($('#hcerr')); drawHC(); $('#hcd').showModal();
@@ -316,6 +334,7 @@ function bindHC() {
     if (b.dataset.d) { if (H.mode === 'all') { H.day = b.dataset.d; return drawHC(); } return markDay(H.mode, b.dataset.d); }
   };
 }
+/** Ставит или снимает отметку привычки на день и обновляет плитку и календарь привычек. */
 async function markDay(id, day) {
   const h = D.hab.find(o => o.id === id); if (!h || !day || H.busy) return;
   const on = h.done_dates.includes(day); H.busy = true;
@@ -327,6 +346,7 @@ async function markDay(id, day) {
     if (x.status === 401) { $('#hcd').close(); derr(x); } else err($('#hcerr'), x.message); // тост перекрыт модальным окном, поэтому ошибка внутри окна
   }
 }
+/** Рисует календарь привычек: месяц, цвета привычек, статистику месяца и список выбранного дня. */
 function drawHC() {
   const hs = D.hab, box = $('#hcb'); if (!box) return;
   if (H.mode !== 'all' && !hs.some(h => h.id === H.mode)) H.mode = 'all';

@@ -138,12 +138,37 @@ services:
     networks:
       - daypulse_net
 
+  daypulse_fun_db:
+    image: postgres:15-alpine
+    container_name: daypulse_fun_db
+    ports:
+      - "127.0.0.1:5465:5432"
+    env_file:
+      - ./fun-service/.env
+    volumes:
+      - daypulse_fun_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+    networks:
+      - daypulse_net
+
   daypulse_fun_service:
     build:
       context: ./fun-service
       dockerfile: Dockerfile
     container_name: daypulse_fun_app
     restart: on-failure
+    env_file:
+      - ./fun-service/.env
+    environment:
+      - DB_HOST=daypulse_fun_db
+      - DB_PORT=5432
+    depends_on:
+      daypulse_fun_db:
+        condition: service_healthy
     networks:
       - daypulse_net
 
@@ -170,6 +195,7 @@ volumes:
   daypulse_calendar_pgdata:
   daypulse_habits_pgdata:
   daypulse_news_pgdata:
+  daypulse_fun_pgdata:
 
 networks:
   daypulse_net:

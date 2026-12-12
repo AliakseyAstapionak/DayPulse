@@ -7,7 +7,8 @@ from pydantic import BaseModel, Field
 
 from app.data.day import AREAS, COLORS, INTENTIONS, MOODS, OPENERS, SIGNS
 from app.data.tarot import CARDS
-from app.dependencies import UserId
+from app.dependencies import DB, UserId
+from app.repositories.tarot import TarotRepo
 
 router = APIRouter(prefix="/fun", tags=["fun"])
 
@@ -17,7 +18,6 @@ MAX_DICE = 6
 
 
 def seeded(*parts: str) -> random.Random:
-    """Генератор, зависящий только от переданных строк: тот же день и знак дают тот же результат."""
     digest = hashlib.sha256("|".join(parts).encode()).digest()
     return random.Random(int.from_bytes(digest[:8], "big"))
 
@@ -43,6 +43,18 @@ class TarotOutSchema(BaseModel):
     meaning: str
 
 
+class TarotDayOutSchema(BaseModel):
+
+    date: date
+    card: TarotOutSchema | None
+    already_drawn: bool = False
+
+
+class TarotDrawInSchema(BaseModel):
+
+    date: date
+
+
 class DiceInSchema(BaseModel):
     sides: int = 6
     count: int = Field(default=1, ge=1, le=MAX_DICE)
@@ -60,8 +72,7 @@ async def day_info(
     day: date = Query(alias="date"),
     sign: str = Query(min_length=1, max_length=20),
 ):
-    if not MIN_YEAR <= day.year <= MAX_YEAR:
-        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Год должен быть от 2000 до 2100")
+    check_year(day)
     if sign not in SIGNS:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Неизвестный знак зодиака")
 
@@ -78,12 +89,34 @@ async def day_info(
     )
 
 
-@router.post("/tarot", response_model=TarotOutSchema)
-async def draw_tarot(user_id: UserId):
-    number = random.SystemRandom().randrange(len(CARDS))
-    reverse = random.SystemRandom().random() < 0.3
+def check_year(day: date) -> None:
+    if not MIN_YEAR <= day.year <= MAX_YEAR:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Год должен быть от 2000 до 2100")
+
+
+def tarot_card(number: int, reverse: bool) -> TarotOutSchema:
     name, upright, flipped = CARDS[number]
     return TarotOutSchema(number=number, name=name, reversed=reverse, meaning=flipped if reverse else upright)
+
+
+@router.get("/tarot", response_model=TarotDayOutSchema)
+async def get_tarot(user_id: UserId, db: DB, day: date = Query(alias="date")):
+    check_year(day)
+    row = await TarotRepo.get(user_id, day, db)
+    return TarotDayOutSchema(date=day, card=tarot_card(row.number, row.reversed) if row else None)
+
+
+@router.post("/tarot", response_model=TarotDayOutSchema)
+async def draw_tarot(data: TarotDrawInSchema, user_id: UserId, db: DB):
+    """Вытягивает карту на день. Правило: одна карта на пользователя и день, она хранится на сервере.
+
+    Повторный запрос на тот же день возвращает ту же карту (`already_drawn: true`); новая доступна на другой день.
+    Случайная карта старших арканов, перевёрнутая с вероятностью 30%.
+    """
+    check_year(data.date)
+    rng = random.SystemRandom()
+    row, created = await TarotRepo.draw(user_id, data.date, rng.randrange(len(CARDS)), rng.random() < 0.3, db)
+    return TarotDayOutSchema(date=data.date, card=tarot_card(row.number, row.reversed), already_drawn=not created)
 
 
 @router.post("/dice", response_model=DiceOutSchema)

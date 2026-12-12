@@ -9,18 +9,22 @@ KEEP_LAST = 500  # столько последних отметок храним
 
 
 class FeedbackRepo:
+    """Операции с отметками пользователя к новостям."""
 
     @staticmethod
     async def list_for_user(user_id: int, db: AsyncSession, limit: int = 300) -> list[M]:
+        """Последние отметки пользователя, новые первыми."""
         query = select(M).where(M.user_id == user_id).order_by(M.updated_at.desc(), M.id.desc()).limit(limit)
         return list((await db.scalars(query)).all())
 
     @staticmethod
     async def _get(user_id: int, article_id: str, db: AsyncSession) -> M | None:
+        """Отметка пользователя к одной новости или `None`."""
         return await db.scalar(select(M).where(M.user_id == user_id, M.article_id == article_id))
 
     @staticmethod
     async def set_vote(user_id: int, data: dict, vote: int, db: AsyncSession) -> None:
+        """Создаёт или обновляет отметку (с повтором при гонке запросов) и удаляет самые старые сверх `KEEP_LAST`."""
         for _ in range(2):  # второй заход нужен, если параллельный запрос успел вставить такую же строку
             row = await FeedbackRepo._get(user_id, data["article_id"], db)
             if row is None:
@@ -38,6 +42,7 @@ class FeedbackRepo:
 
     @staticmethod
     async def remove_vote(user_id: int, article_id: str, db: AsyncSession) -> None:
+        """Снимает отметку с одной новости."""
         await db.execute(delete(M).where(M.user_id == user_id, M.article_id == article_id))
         await db.commit()
 

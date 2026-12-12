@@ -1,15 +1,16 @@
 /* Развлечения: установка и гороскоп на выбранный день, карта Таро, кубик. Всё — через /api/fun (fun-service). */
 const FUN = '/api/fun';
 const LS = k => `dp.${S.id}.${k}`, lsGet = k => { try { return JSON.parse(localStorage.getItem(LS(k))); } catch { return null; } }, lsSet = (k, v) => { try { localStorage.setItem(LS(k), JSON.stringify(v)); } catch {} };
-const F = {key: '', tok: 0, day: null, tarot: null, dice: null, sides: 6, count: 1, busy: false};
+const F = {key: '', tok: 0, tkey: '', ttok: 0, day: null, tarot: null, dice: null, sides: 6, count: 1, busy: false};
 
+/** Рисует плитку развлечений (пометка «для развлечения», правила повторного результата) и навешивает кнопки. */
 function bindFun() {
   const box = $('#fun'); if (!box) return;
-  F.key = ''; F.day = null; F.tarot = null; F.dice = lsGet('dice'); // главная перерисована заново: сбрасываем состояние
+  F.key = ''; F.tkey = ''; F.day = null; F.tarot = null; F.dice = lsGet('dice'); // главная перерисована заново: сбрасываем состояние
   box.innerHTML = `<div class="fun-top"><h3>Для настроения</h3><span class="fun-badge">Для развлечения: не прогноз и не совет</span></div>
     <div class="fun-g">
       <div class="fun-b" id="fday" aria-live="polite"></div>
-      <div class="fun-b"><h4>Карта Таро</h4><div id="ftarot"></div><button type="button" class="mini" id="fdraw">Вытянуть карту</button><p class="rule">Правило: одна карта на день. Повторное нажатие покажет ту же карту, новая будет на другой день.</p></div>
+      <div class="fun-b"><h4>Карта Таро</h4><div id="ftarot"></div><button type="button" class="mini" id="fdraw">Вытянуть карту</button><p class="rule">Правило: одна карта на каждый день, она хранится на сервере и одинакова на всех твоих устройствах. Повторное нажатие покажет ту же карту, новую можно вытянуть на другой день.</p></div>
       <div class="fun-b"><h4>Кубик</h4>
         <div class="fun-row">
           <label class="sr" for="fsides" style="position:absolute;left:-9999px">Грани</label>
@@ -27,9 +28,10 @@ function bindFun() {
 }
 
 /* установка и гороскоп: запрашиваем только когда сменился день или знак */
+/** Загружает установку и гороскоп только если сменился день или знак; устаревшие ответы отбрасывает. */
 async function drawFun() {
   const box = $('#fday'); if (!box) return;
-  F.tarot = lsGet('tarot.' + D.sel); paintTarot();
+  loadTarot();
   const sign = S.profile && S.profile.zodiac_sign, key = D.sel + '|' + sign;
   if (!sign) { box.innerHTML = '<h4>Установка и гороскоп</h4><p class="empty">Укажи дату рождения в настройках, и появится гороскоп для твоего знака.</p>'; F.key = ''; return; }
   if (key === F.key) return;
@@ -46,6 +48,7 @@ async function drawFun() {
     if (x.status === 401) derr(x);
   }
 }
+/** Показывает установку дня и гороскоп знака. */
 function paintDay() {
   const d = F.day, t = parseISO(d.date);
   $('#fday').innerHTML = `<h4>Установка на ${t.getDate()} ${GEN[t.getMonth()]}</h4>
@@ -56,12 +59,27 @@ function paintDay() {
 }
 
 /* Таро */
+/** Подгружает с сервера карту выбранного дня (если её уже тянули); тот же день повторно не запрашивает. */
+async function loadTarot() {
+  if (F.tkey === D.sel) return paintTarot();
+  F.tkey = D.sel; F.tarot = null; paintTarot(); const tok = ++F.ttok;
+  try {
+    const r = await api('GET', `/tarot?date=${encodeURIComponent(D.sel)}`, undefined, FUN);
+    if (tok !== F.ttok) return; // пришёл ответ на уже неактуальный день
+    F.tarot = r.card; paintTarot();
+  } catch (x) { if (tok !== F.ttok) return; F.tkey = ''; if (x.status === 401) derr(x); }
+}
+/** Тянет карту Таро: одна на день, повторное нажатие показывает ту же карту. Результат хранится на сервере. */
 async function drawTarotCard() {
   if (F.tarot) return toast('На этот день карта уже вытянута. Выбери другой день', 'ok');
-  if (F.busy) return; F.busy = true; const b = $('#fdraw'); b.disabled = true;
-  try { F.tarot = await api('POST', '/tarot', undefined, FUN); lsSet('tarot.' + D.sel, F.tarot); paintTarot(); }
-  catch (x) { derr(x); } finally { F.busy = false; b.disabled = false; }
+  if (F.busy) return; F.busy = true; const b = $('#fdraw'); b.disabled = true; const day = D.sel;
+  try {
+    const r = await api('POST', '/tarot', {date: day}, FUN);
+    if (day === D.sel) { F.tarot = r.card; paintTarot(); }
+    if (r.already_drawn) toast('На этот день карта уже была вытянута: показываем её', 'ok');
+  } catch (x) { derr(x); } finally { F.busy = false; b.disabled = false; }
 }
+/** Показывает вытянутую карту выбранного дня или приглашение вытянуть. */
 function paintTarot() {
   const c = F.tarot, box = $('#ftarot'); if (!box) return;
   box.innerHTML = c
@@ -70,11 +88,13 @@ function paintTarot() {
 }
 
 /* кубик */
+/** Бросает кубики: можно сколько угодно, каждый бросок независим, последний результат запоминается. */
 async function rollDice() {
   if (F.busy) return; F.busy = true; const b = $('#froll'); b.disabled = true;
   try { F.dice = await api('POST', '/dice', {sides: F.sides, count: F.count}, FUN); lsSet('dice', F.dice); paintDice(true); }
   catch (x) { derr(x); } finally { F.busy = false; b.disabled = false; }
 }
+/** Показывает последний бросок и сумму (с анимацией сразу после броска). */
 function paintDice(anim) {
   const r = F.dice, box = $('#fdice'); if (!box) return;
   box.innerHTML = r

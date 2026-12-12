@@ -1,8 +1,9 @@
 /* Новости: реальная подборка из news-service с причинами и отметками «интересно» / «не интересно». */
 const NEWS = '/api/news';
 const PAGE = 8; // сколько новостей добавляет «Показать ещё»
-const N = {items: [], taste: {more: [], less: []}, personalized: true, hasMore: false, size: PAGE, state: 'idle', busy: new Set()};
+const N = {items: [], taste: {more: [], less: []}, personalized: true, hasMore: false, size: PAGE, state: 'idle', busy: new Set(), unavailable: [], total: 0};
 
+/** Рисует плитку новостей, навешивает «Обновить» и «Сбросить отметки» и загружает подборку. */
 function bindNews() {
   const box = $('#news'); if (!box) return;
   N.items = []; N.state = 'idle'; N.size = PAGE; N.hasMore = false;
@@ -15,6 +16,7 @@ function bindNews() {
   loadNews();
 }
 
+/** Загружает подборку с сервера (`more` увеличивает размер списка); показывает загрузку, пустое состояние и ошибки. */
 async function loadNews(manual, more) {
   const body = $('#nbody'); if (!body) return;
   if (N.state === 'loading') return;
@@ -26,6 +28,7 @@ async function loadNews(manual, more) {
     // сервер каждый раз отдаёт список с начала, а на большем limit порядок не меняется: новые новости просто дописываются
     const d = await api('GET', `/?limit=${N.size}`, undefined, NEWS);
     N.items = d.items; N.taste = d.taste; N.personalized = d.personalized; N.hasMore = d.has_more; N.state = 'ready';
+    N.unavailable = d.unavailable_sources || []; N.total = d.sources_total || 0; // какие ленты не загрузились
     if (manual) toast('Подборка обновлена', 'ok');
   } catch (x) {
     N.state = 'error';
@@ -42,6 +45,7 @@ async function loadNews(manual, more) {
   }
 }
 
+/** Подпись «сколько времени назад» для даты публикации. */
 const ago = iso => {
   if (!iso) return '';
   const m = Math.round((Date.now() - new Date(iso)) / 60000);
@@ -52,20 +56,24 @@ const ago = iso => {
   const d = Math.round(h / 24); return d + ' ' + plural(d, 'день', 'дня', 'дней') + ' назад';
 };
 
+/** Рисует подборку: предупреждение о недоступных источниках, учтённые вкусы, карточки и кнопку «Показать ещё». */
 function paintNews() {
   const body = $('#nbody'); if (!body) return;
   const t = N.taste, parts = [];
   if (t.more.length) parts.push('больше: ' + t.more.join(', '));
   if (t.less.length) parts.push('меньше: ' + t.less.join(', '));
   const taste = parts.length ? `<p class="news-taste">Учитываем твои отметки, ${esc(parts.join('; '))}.</p>` : '';
-  const note = N.personalized ? '' : '<p class="news-taste">Профиль сейчас недоступен, поэтому показываем общую ленту.</p>';
-  if (!N.items.length) { body.innerHTML = note + '<p class="empty">Новостей нет: источники могли быть временно недоступны или нет связи. Нажми «Обновить» чуть позже.</p>'; return; }
+  const bad = N.unavailable, allBad = bad.length > 0 && bad.length >= N.total;
+  const warn = bad.length ? `<p class="news-taste news-warn" role="status">${allBad ? 'Не удалось загрузить ни один источник' : `Не удалось загрузить ${bad.length} из ${N.total} источников`}: ${esc(bad.join(', '))}. ${allBad ? '' : 'Показываем новости из остальных. '}Попробуй «Обновить» чуть позже.</p>` : '';
+  const note = warn + (N.personalized ? '' : '<p class="news-taste">Профиль сейчас недоступен, поэтому показываем общую ленту.</p>');
+  if (!N.items.length) { body.innerHTML = note + `<p class="empty">${bad.length ? 'Новостей пока нет.' : 'Новостей нет: возможно, нет связи с сервером.'} Нажми «Обновить» чуть позже.</p>`; return; }
   const more = N.state === 'loading'
     ? '<button type="button" class="mini" disabled>Загружаю…</button>'
     : N.hasMore ? '<button type="button" class="mini" data-more="1">Показать ещё</button>' : '<p class="news-taste">Это все новости на сейчас. Загляни позже, ленты обновляются.</p>';
   body.innerHTML = note + taste + `<ul class="news-list">${N.items.map(card).join('')}</ul><div class="news-more">${more}</div>`;
 }
 
+/** Карточка новости: заголовок-ссылка, источник, время, описание, причины показа и кнопки отметок. */
 function card(n) {
   const why = n.reasons.length > 1
     ? `<ul>${n.reasons.map(r => `<li>${esc(r)}</li>`).join('')}</ul>`
@@ -81,12 +89,14 @@ function card(n) {
     </div></li>`;
 }
 
+/** Делегированный обработчик: «Показать ещё» и отметки «интересно» / «не интересно». */
 function onNewsClick(e) {
   if (e.target.closest('[data-more]')) { N.size += PAGE; return loadNews(false, true); }
   const b = e.target.closest('[data-vote]'); if (!b) return;
   const id = b.closest('[data-id]').dataset.id; vote(id, +b.dataset.vote);
 }
 
+/** Ставит, меняет или снимает отметку; «не интересно» скрывает новость и пересобирает подборку. */
 async function vote(id, v) {
   if (N.busy.has(id)) return;
   const item = N.items.find(x => x.id === id); if (!item) return;
@@ -105,6 +115,7 @@ async function vote(id, v) {
   finally { N.busy.delete(id); }
 }
 
+/** Сбрасывает все отметки пользователя и перезагружает подборку без адаптации. */
 async function resetNews() {
   try { await api('DELETE', '/feedback', undefined, NEWS); toast('Отметки сброшены', 'ok'); await loadNews(); }
   catch (x) { derr(x); }

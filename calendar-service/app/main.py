@@ -9,7 +9,8 @@ from app.database import engine
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     yield
-    await engine.dispose() \
+    await engine.dispose()
+
 
 app = FastAPI(title="calendar-service", lifespan=lifespan)
 

@@ -1,4 +1,3 @@
-"""Модель отметок пользователя к новостям (единственная таблица сервиса)."""
 from datetime import datetime
 
 from sqlalchemy import JSON, CheckConstraint, DateTime, SmallInteger, String, UniqueConstraint, func

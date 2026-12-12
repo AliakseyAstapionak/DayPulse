@@ -17,7 +17,7 @@ def set_cookies(key: TokenType, value: str, response: Response) -> None:
         key=key,
         value=value,
         httponly=True,
-        secure=COOKIE_SECURE,   # true при работе через https (COOKIE_SECURE=true в корневом .env)
+        secure=COOKIE_SECURE,   
         samesite='lax',
         max_age=COOKIES_MAX_AGE.get(key, DEFAULT_COOKIES_AGE),
         path="/",

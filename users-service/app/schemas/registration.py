@@ -59,7 +59,6 @@ def check_locale(value: str | None) -> str | None:
 
 
 def clean_interest(value: str) -> str:
-    """Один интерес: без пробелов по краям, 1–40 символов, без «/» (он попадает в URL)."""
     value = value.strip()
     if not value:
         raise ValueError("Интерес не может быть пустым")
